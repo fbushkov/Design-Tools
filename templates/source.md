@@ -4,7 +4,7 @@ title: Название
 cite: Фамилия ГГГГ  # короткое имя для ссылок в разборах, уникальное
 authors: []
 year:
-type: book        # book, paper, article, course, talk
+type: book        # book, paper, article, course, talk, document (закон, стандарт, кодекс, рамка)
 language: ru
 link:
 directions: []
