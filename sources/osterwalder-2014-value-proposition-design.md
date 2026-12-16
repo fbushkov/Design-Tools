@@ -8,8 +8,8 @@ type: book
 language: en
 link:
 directions: [strategy, service-design]
-approaches: [value-proposition-canvas, hypothesis-test-card, business-model-stress-test, invent-improve-portfolio, rapid-vp-prototyping, customer-insight-mix]
-categories: [product-direction, busy-no-result]
+approaches: [value-proposition-canvas, business-model-canvas, business-model-prototyping, business-model-portfolio, five-tests-of-strategy, seven-powers-audit, critical-assumption-testing, jobs-to-be-done, opportunity-solution-tree, service-prototyping, research-depth-levels, client-map, strategic-tradeoffs]
+categories: [commodity-margin, product-direction, busy-no-result]
 read: true
 rating:
 tags: [ценностное-предложение, канва, клиент, jobs-to-be-done, гипотезы, эксперимент, бизнес-модель, прототип, стартап, lean-startup, маржа]

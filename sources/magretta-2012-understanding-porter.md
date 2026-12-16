@@ -8,8 +8,8 @@ type: book
 language: en
 link:
 directions: [strategy, diagnostics]
-approaches: [five-forces-analysis, relative-price-cost-decomposition, value-chain-comparison, value-proposition-triangle, activity-system-map, five-tests-of-strategy, straddling-check, strategy-change-triggers, deepen-not-broaden-growth, industry-structure-reshaping]
-categories: [product-direction, busy-no-result, metrics-as-target, method-cargo]
+approaches: [five-forces-analysis, relative-price-cost-decomposition, five-tests-of-strategy, activity-system-map, seven-powers-audit, business-model-canvas, business-model-prototyping, business-model-portfolio, strategic-tradeoffs, strategy-kernel, chain-link-campaigns, eight-stage-change, critical-assumption-testing, diagnostic-vs-reward-metrics, outside-in-value, jobs-to-be-done, business-model-as-story]
+categories: [commodity-margin, product-direction, busy-no-result, metrics-as-target, method-cargo]
 read: true
 rating:
 tags: [портер, конкуренция, стратегия, пять-сил, цепочка-ценности, компромиссы, соответствие, ценностное-предложение, коммодитизация, маржа, roic, рост]

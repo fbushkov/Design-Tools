@@ -30,6 +30,9 @@
 | `control-surveillance` — контроль вместо управления | strategy, team-ai | Показатели собираются автоматически, люди чувствуют слежку |
 | `busy-no-result` — много работы, нет результата | diagnostics | Работают много, результат не растёт, непонятно, что чинить |
 | `slow-flow` — медленный поток, потери на передачах | diagnostics, service-design | Идея идёт до клиента месяцами, работа ждёт в очередях между командами и согласованиями |
+| `commodity-margin` — коммодитизация и падение маржи | strategy | Цены как у всех, клиент выбирает по цене и уходит за скидкой; улучшаемся, а маржа падает год за годом |
+
+Категория `commodity-margin` добавлена решением автора 2026-11-17 по черновику из конспекта Маргретты 2012; ближе всего к ней `product-direction` и `busy-no-result`.
 
 Одна ситуация клиента обычно попадает в две-три категории. Пример с KPI в собственной системе стройкомпании относится к `metrics-as-target`, `resistance` и `control-surveillance` одновременно.
 
@@ -56,6 +59,7 @@
 | `silo-service` | product, operational |
 | `churn` | product |
 | `employee-experience` | product, operational |
+| `commodity-margin` | strategic |
 
 ## Стадии применимости подходов (`stages_fit`, `stages_harm`)
 

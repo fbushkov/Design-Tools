@@ -3,7 +3,7 @@ id: service-prototyping
 title: Прототипирование сервиса и несколько малых ставок
 directions: [service-design, strategy]
 solves: [silo-service, resistance, product-direction]
-sources: [stickdorn-2018-sd-doing, ackoff-1981-creating-corporate-future, meadows-2008-thinking-in-systems, poister-2014-managing-measuring-performance, hill-2012-dark-matter, kaufman-2010-personal-mba, shostack-1984-designing-services, hdl-2011-in-studio, cagan-2008-inspired, perri-2018-build-trap, torres-2021-continuous-discovery, downe-2020-good-services, polaine-2013-service-design, kalbach-2016-mapping-experiences]
+sources: [stickdorn-2018-sd-doing, ackoff-1981-creating-corporate-future, meadows-2008-thinking-in-systems, poister-2014-managing-measuring-performance, hill-2012-dark-matter, kaufman-2010-personal-mba, shostack-1984-designing-services, hdl-2011-in-studio, cagan-2008-inspired, perri-2018-build-trap, torres-2021-continuous-discovery, downe-2020-good-services, polaine-2013-service-design, kalbach-2016-mapping-experiences, osterwalder-2010-business-model-generation, osterwalder-2014-value-proposition-design]
 maturity_min: { product: 2 }
 stages_fit: []
 stages_harm: []
@@ -51,6 +51,8 @@ status: draft
 
 - **Пилот как доказательство.** Полейн и соавторы подают пилот как доказательство бизнес-кейса (Полейн и др., с. 158) без оговорки Стикдорна о пилоте, который обманчив или запускается, чтобы ничего не менять (Стикдорн, с. 459–463).
 - **Мини-фокус-группы.** Калбах советует показывать концепции на воркшопе фокус-группе из двух-трёх человек (Калбах, с. 355). Стикдорн считает фокус-группы ограниченно пригодными для сервис-дизайна: в них нет контекста, а результат искажают групповое мышление и социальная желательность (Стикдорн, с. 204). Полейн предпочитает глубинные интервью и парные воркшопы (Полейн и др., с. 65, 75). Смягчает то, что у Калбаха группа реагирует на готовый прототип, а нужды через неё не исследуют. Позиции не сведены.
+
+- **Прототип модели — не тест.** У Остервальдера 2010 прототип бизнес-модели — мыслительный инструмент для исследования направлений, а не эскиз будущего (Остервальдер 2010, с. 239–240); рынком модель проверяет только полевой тест (с. 249). Здесь прототип проверяет допущения. Название общее, содержание разное, см. [business-model-prototyping](business-model-prototyping.md). Остервальдер 2014 сходится со Стикдорном в малой точности: грубое можно выбросить без сожаления (Остервальдер 2014, с. 175–177), и предупреждает, что клиент в декорациях полноразмерной модели создаёт идеал, за который платить не станет (с. 554–556).
 
 ## Как я его адаптирую
 

@@ -8,8 +8,8 @@ type: book
 language: en
 link:
 directions: [strategy, diagnostics]
-approaches: [seven-powers-audit, power-progression-check, counter-positioning-analysis]
-categories: [product-direction, busy-no-result]
+approaches: [seven-powers-audit, five-forces-analysis, relative-price-cost-decomposition, five-tests-of-strategy, activity-system-map, business-model-canvas, business-model-prototyping, business-model-portfolio, strategic-tradeoffs, strategy-kernel, critical-assumption-testing, growth-phase-diagnosis, diagnostic-vs-reward-metrics, eight-stage-change]
+categories: [commodity-margin, product-direction, busy-no-result]
 read: true
 rating:
 tags: [стратегия, конкуренция, конкурентное-преимущество, барьер, эффект-масштаба, сетевой-эффект, контрпозиционирование, издержки-переключения, бренд, маржа, коммодитизация, стадии-роста]

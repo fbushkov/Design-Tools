@@ -5,7 +5,7 @@ directions: [strategy]
 category: [product-direction]
 maturity: { product: [1, 2] }
 scale: [micro, small, mid]
-approaches: [business-model-as-story, strategic-tradeoffs, reframe-the-brief, service-prototyping, problem-definition-framework, strategy-kernel, proximate-objectives, critical-assumption-testing, jobs-to-be-done, opportunity-solution-tree, outcome-strategy-cascade, paei-role-gap, service-ecology-map, research-depth-levels, dedicated-product-team, okr-setting-session]
+approaches: [business-model-as-story, strategic-tradeoffs, reframe-the-brief, service-prototyping, problem-definition-framework, strategy-kernel, proximate-objectives, critical-assumption-testing, jobs-to-be-done, opportunity-solution-tree, outcome-strategy-cascade, paei-role-gap, service-ecology-map, research-depth-levels, dedicated-product-team, okr-setting-session, five-tests-of-strategy, seven-powers-audit, business-model-canvas, value-proposition-canvas, business-model-prototyping, business-model-portfolio]
 cases: []
 tags: [продукт, стратегия, бэклог, приоритеты]
 status: draft
@@ -109,6 +109,14 @@ status: draft
 Где расходятся источники восьмого прохода. **Лин и стратегия.** Вумек и Джонс утверждают, что лин и есть стратегия: сначала убрать муда, портфель обдумать потом (Вумек и Джонс, с. 173, 300–301). Их же кейс Showa показывает обратное: снижение затрат купило время, а прибыль дала только новая стратегия (с. 267–269). Румельт и Магретта ставят выбор позиции раньше эффективности, см. [strategy-kernel](../approaches/strategy-kernel.md) и [strategic-tradeoffs](../approaches/strategic-tradeoffs.md). Позиции не сведены.
 
 **Подходы десятого прохода.** Нет ответа, что сейчас самое важное: поставить одну цель на квартал с ключевыми результатами-противовесами ([okr-setting-session](../approaches/okr-setting-session.md)). Уодтке оговаривает, что до соответствия продукта рынку OKR, возможно, рано, кроме цели найти это соответствие (Уодтке, с. 152). Миссия у Уодтке идёт первым шагом без диагноза (Уодтке, с. 115–117), что расходится с Румельтом (Румельт, с. 93–108).
+
+**Подходы одиннадцатого прохода.** Конкурентная стратегия: Маргретта 2012 (Портер), Хелмер, две книги Остервальдера. Главная новая проблема прохода — [commodity-margin](commodity-margin.md), здесь только то, что касается направления продукта.
+
+- **Стратегия есть на бумаге, но неясно, есть ли позиция.** Пройти пять тестов: особое предложение, заточенная цепочка, компромиссы, соответствие, непрерывность ([five-tests-of-strategy](../approaches/five-tests-of-strategy.md)); проверить, что отличие не скопируют ([seven-powers-audit](../approaches/seven-powers-audit.md)).
+- **Непонятно, на чём держится бизнес.** Разложить модель на канве и провести её «медосмотр» ([business-model-canvas](../approaches/business-model-canvas.md)); какие работы клиента закрывает предложение — [value-proposition-canvas](../approaches/value-proposition-canvas.md).
+- **Нужен новый продукт или модель.** Сделать несколько грубых вариантов и прикинуть цифры до вложений ([business-model-prototyping](../approaches/business-model-prototyping.md)); в крупной компании развести улучшение и изобретение ([business-model-portfolio](../approaches/business-model-portfolio.md)).
+
+Где расходятся источники одиннадцатого прохода. Портер требует непрерывности позиции годами (Маргретта 2012, с. 193–206), Остервальдер — обновлять модель, пока успешен (Остервальдер 2014, с. 643), Хелмер — изобретения, которое «вылепливается» (Хелмер, с. 137–142). Остервальдер 2014 ставит баллы 0–10 критериям и стратегическому полотну (с. 328, 364), Торрес баллы запрещает (Торрес, с. 105–106).
 
 ## Как понять, что стало лучше
 

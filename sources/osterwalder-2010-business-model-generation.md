@@ -8,8 +8,8 @@ type: book
 language: en
 link:
 directions: [strategy, diagnostics]
-approaches: [business-model-canvas-mapping, business-model-prototyping, business-model-checkup, business-model-environment-scan, four-actions-on-canvas, business-model-pattern-search, empathy-map, business-model-portfolio-governance]
-categories: [product-direction, resistance]
+approaches: [business-model-canvas, business-model-prototyping, business-model-portfolio, value-proposition-canvas, five-forces-analysis, relative-price-cost-decomposition, activity-system-map, seven-powers-audit, business-model-as-story, strategic-tradeoffs, critical-assumption-testing, service-prototyping, research-depth-levels, positional-analysis, outside-in-value, eight-stage-change]
+categories: [commodity-margin, product-direction, resistance]
 read: true
 rating:
 tags: [бизнес-модель, канва, паттерны, прототипирование, дизайн-мышление, визуальное-мышление, сценарии, blue-ocean, платформа, freemium, инновации, маржа, коммодитизация]

@@ -3,7 +3,7 @@ id: outside-in-value
 title: Ценность снаружи и цепочка внутренних потребителей
 directions: [strategy, service-design, diagnostics]
 solves: [silo-service, churn]
-sources: [magretta-2002-what-management-is, deming-1982-out-of-crisis, seddon-2003-freedom-from-command, ackoff-emery-1972-purposeful-systems, stickdorn-2018-sd-doing, poister-2014-managing-measuring-performance, ackoff-1981-creating-corporate-future, christensen-2016-competing-against-luck, downe-2020-good-services, skelton-pais-2019-team-topologies, dixon-2013-effortless-experience, polaine-2013-service-design, womack-1996-lean-thinking]
+sources: [magretta-2002-what-management-is, deming-1982-out-of-crisis, seddon-2003-freedom-from-command, ackoff-emery-1972-purposeful-systems, stickdorn-2018-sd-doing, poister-2014-managing-measuring-performance, ackoff-1981-creating-corporate-future, christensen-2016-competing-against-luck, downe-2020-good-services, skelton-pais-2019-team-topologies, dixon-2013-effortless-experience, polaine-2013-service-design, womack-1996-lean-thinking, magretta-2012-understanding-porter, osterwalder-2010-business-model-generation]
 maturity_min: { product: 1 }
 stages_fit: []
 stages_harm: []
@@ -49,6 +49,7 @@ status: draft
 - Расхождение о порядке. Деминг предлагает ломать барьеры между подразделениями совместной работой (Деминг, с. 36, 44, 46). Акофф и Эмери показывают, что при конфликтующих подцелях дополнительное общение вредит. В примере со сбытом и закупками стабильность вернулась, лишь когда отделы перестали обмениваться решениями (Акофф и Эмери, с. 215–217; Акофф, с. 191–193). Сначала чинят подцели, потом каналы.
 - У Пойстера цель задаёт организация, а клиент — один из стейкхолдеров (гл. 13). Это мягче, чем «одна проверка — готовность клиента заплатить» у Магретты.
 - **Управление ожиданиями.** Кауфман считает качество исполнением минус ожидания, то есть ожидания можно и понижать. Дауни прямо отвергает управление ожиданиями ради того, чтобы клиент смирился с плохим опытом: они нужны, чтобы человек мог планировать и вовремя выбрать другое (Дауни, с. 69).
+- **Ценность снаружи и цена (одиннадцатый проход).** Портер тоже определяет ценность глазами покупателя, а в B2B выражает её в деньгах покупателя — в его издержках или доходе (Маргретта 2012, с. 41, 87). Но ценность для клиента у него — только одна сторона: преимущество есть, если разница в цене или издержках устойчиво лучше, чем у соперников (с. 81–82), и сервис, который ценят клиенты, но так же дают все, маржу не защищает. Остервальдер 2010 делает взгляд клиента сквозным принципом дизайна модели и советует искать будущие сегменты на периферии нынешних «дойных коров» (Остервальдер 2010, с. 180–182).
 
 ## Как я его адаптирую
 
