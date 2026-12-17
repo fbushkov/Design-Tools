@@ -13,7 +13,8 @@
     "test:ui": "vite build && node tests/smoke.mjs",
     "release": "vite build && electron-builder --win nsis --publish always",
     "test:git": "node tests/git.test.cjs",
-    "test:cite": "node tests/cite.test.mjs"
+    "test:cite": "node tests/cite.test.mjs",
+    "test:match": "node tests/match.test.mjs"
   },
   "build": {
     "appId": "ru.bushkovstudio.designtools",

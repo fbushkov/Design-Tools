@@ -7,7 +7,7 @@ maturity: { management: [1, 2, 3] }
 scale: [small, mid, large]
 approaches: [dark-matter-mapping, frame-creation, vanguard-check, embedded-strategic-design, system-before-person, diagnostic-vs-reward-metrics, matter-meta-zoom, idealized-design, implementation-as-project, intermediate-institutions, service-prototyping, solve-resolve-dissolve, system-traps, trust-ladder, consulting-contract, name-the-resistance, humble-inquiry, layers-of-analysis, meeting-for-action, eight-stage-change, shadow-ai-amnesty, algorithmic-control-audit, culture-traits-diagnosis, growth-phase-diagnosis, studio-week, nominal-vs-real-allocation, participation-diamond, positional-analysis, psych-safety-toolkit, sanctions-ratio-audit, immunity-to-change-map, big-assumption-test, technical-vs-adaptive-challenge, give-control-to-get-control, lean-transition-roadmap, transition-three-phases, loss-mapping, transition-monitoring-team, helping-mode-choice, client-map, group-process-observation, ai-adoption-leadership-crowd-lab, trust-calibration-check]
 cases: []
-tags: [изменения, внедрение, вовлечение, мотивация]
+tags: [изменения, внедрение, вовлечение, мотивация, сопротивление, саботаж, страх, сокращения]
 status: draft
 ---
 

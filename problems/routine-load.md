@@ -7,7 +7,7 @@ maturity: { process: [1, 2], ai: [1, 2] }
 scale: [micro, small, mid]
 approaches: [failure-demand-analysis, it-after-improvement, ai-task-frontier-mapping, automation-by-stage-and-level, initiative-triage, ceremony-audit, team-cognitive-load-check, ai-use-case-screening, ai-chain-bottleneck-check]
 cases: []
-tags: [рутина, автоматизация, ии, потери]
+tags: [рутина, автоматизация, ии, потери, ручная работа, сверка, документы, перенос данных]
 status: draft
 ---
 
