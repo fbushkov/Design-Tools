@@ -126,6 +126,42 @@ const SYSTEM = `Ты помогаешь консультанту по страт
 - Пиши по-русски, коротко.
 Верни JSON строго по схеме.`;
 
+// Подбор проблем по смыслу: модель читает описание ситуации и короткие описания проблем базы.
+const MATCH_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['matches'],
+  properties: {
+    matches: {
+      type: 'array',
+      description: 'От одной до пяти проблем, самая похожая первой',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['id', 'reason'],
+        properties: {
+          id: { type: 'string', description: 'id проблемы ровно как в списке' },
+          reason: { type: 'string', description: 'Одна фраза: какие признаки из описания указывают на эту проблему' },
+        },
+      },
+    },
+  },
+};
+
+const MATCH_SYSTEM = `Ты помогаешь консультанту найти, на какие типовые проблемы из его базы знаний похожа ситуация клиента.
+
+Правила:
+- Выбирай только из переданного списка проблем, id пиши ровно как в списке.
+- Верни от одной до пяти проблем по убыванию сходства. Лучше меньше, но точно: не добавляй проблему, если в описании нет её признаков.
+- Сравнивай по смыслу, а не по словам: клиент описывает ситуацию своими словами.
+- Причина — одна короткая фраза по-русски: какие признаки из описания указывают на проблему.
+Верни JSON строго по схеме.`;
+
+function matchPrompt(ctx) {
+  const list = ctx.problems.map((p) => `- id: ${p.id}\n  название: ${p.title}\n  как выглядит: ${p.looks || '—'}`).join('\n');
+  return `## Ситуация клиента\n${ctx.situation || '—'}\n\n## Проблемы базы\n${list}`;
+}
+
 function userPrompt(ctx) {
   const parts = [
     `## Ситуация\n${ctx.situation || '—'}`,
@@ -148,15 +184,15 @@ function extractJSON(text) {
   throw new Error('Модель вернула не JSON');
 }
 
-async function callAnthropic(p, key, system, user, { test, signal } = {}) {
+async function callAnthropic(p, key, system, user, { test, signal, schema = PLAN_SCHEMA, effort, maxTokens = 16000 } = {}) {
   const client = new Anthropic({ apiKey: key, ...(p.baseURL ? { baseURL: p.baseURL } : {}) });
   const fallback = FALLBACK_MODELS.has(p.model);
   const params = {
     model: p.model,
-    max_tokens: test ? 1024 : 16000,
+    max_tokens: test ? 1024 : maxTokens,
     system,
     messages: [{ role: 'user', content: user }],
-    output_config: { effort: test ? 'low' : p.effort || 'high', ...(test ? {} : { format: betaJSONSchemaOutputFormat(PLAN_SCHEMA) }) },
+    output_config: { effort: test ? 'low' : effort || p.effort || 'high', ...(test ? {} : { format: betaJSONSchemaOutputFormat(schema) }) },
     ...(fallback ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' } : {}),
   };
   const res = test ? await client.beta.messages.create(params, { signal }) : await client.beta.messages.parse(params, { signal });
@@ -167,13 +203,13 @@ async function callAnthropic(p, key, system, user, { test, signal } = {}) {
   return { data: res.parsed_output, model: res.model };
 }
 
-async function callOpenAI(p, key, system, user, { test, signal } = {}) {
+async function callOpenAI(p, key, system, user, { test, signal, schema = PLAN_SCHEMA } = {}) {
   if (!p.baseURL) throw new Error('Не указан адрес сервиса (base URL)');
   if (!p.model) throw new Error('Не указана модель');
   const body = {
     model: p.model,
     messages: [
-      { role: 'system', content: test ? system : system + '\n\nСхема ответа (JSON Schema):\n' + JSON.stringify(PLAN_SCHEMA) },
+      { role: 'system', content: test ? system : system + '\n\nСхема ответа (JSON Schema):\n' + JSON.stringify(schema) },
       { role: 'user', content: user },
     ],
     ...(test ? { max_tokens: 64 } : { response_format: { type: 'json_object' } }),
@@ -257,4 +293,21 @@ function plan(ctx) {
   });
 }
 
-module.exports = { publicConfig, saveProvider, removeProvider, setActive, test, plan, cancel };
+// Подбор занимает секунды: небольшой ответ, низкое усилие.
+const MATCH_TIMEOUT = Number(process.env.DT_AI_TIMEOUT_MS) || 90 * 1000;
+function match(ctx) {
+  return limited(MATCH_TIMEOUT, async (signal) => {
+    const r = await run(null, MATCH_SYSTEM, matchPrompt(ctx), { signal, schema: MATCH_SCHEMA, effort: 'low', maxTokens: 8000 });
+    const known = new Set(ctx.problems.map((p) => p.id));
+    const seen = new Set();
+    // Модель могла ошибиться в id: такие пропускаем, повторы тоже.
+    const matches = (Array.isArray(r.data?.matches) ? r.data.matches : [])
+      .filter((m) => m && known.has(m.id) && !seen.has(m.id) && seen.add(m.id))
+      .slice(0, 5)
+      .map((m) => ({ id: m.id, reason: String(m.reason || '').trim() }));
+    if (!matches.length) return { ok: false, error: 'Модель не нашла похожих проблем в базе.' };
+    return { ok: true, matches, model: r.model };
+  });
+}
+
+module.exports = { publicConfig, saveProvider, removeProvider, setActive, test, plan, match, cancel };

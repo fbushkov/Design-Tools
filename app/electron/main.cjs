@@ -126,6 +126,7 @@ ipcMain.handle('ai:remove', (_e, id) => ai.removeProvider(id));
 ipcMain.handle('ai:active', (_e, id) => ai.setActive(id));
 ipcMain.handle('ai:test', (_e, id) => ai.test(id));
 ipcMain.handle('ai:plan', (_e, ctx) => ai.plan(ctx));
+ipcMain.handle('ai:match', (_e, ctx) => ai.match(ctx));
 ipcMain.handle('ai:cancel', () => ai.cancel());
 ipcMain.handle('git:pull', async () => {
   const s = readSettings();

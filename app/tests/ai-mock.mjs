@@ -6,6 +6,7 @@ import { fileURLToPath } from 'url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let lastPrompt = '';
+let matchPrompt = '';
 const server = http
   .createServer((req, res) => {
     let body = '';
@@ -19,7 +20,17 @@ const server = http
         risks: ['Разметка по кодам CRM теряет взгляд клиента'],
         questions_to_client: ['Кто владеет данными обращений?'],
       };
-      const content = j.response_format ? JSON.stringify(plan) : 'работает';
+      // Запрос подбора проблем узнаём по схеме ответа: в ней есть поле matches.
+      const isMatch = (j.messages?.[0]?.content || '').includes('"matches"');
+      if (isMatch) matchPrompt = lastPrompt;
+      const matches = {
+        matches: [
+          { id: 'ai-data-ungoverned', reason: 'Тестовый ответ: сотрудники загружают документы во внешний сервис без правил' },
+          { id: 'no-such-problem', reason: 'Несуществующий id должен отброситься' },
+          { id: 'ai-trust-gap', reason: 'Тестовый ответ: ответы модели не проверяют' },
+        ],
+      };
+      const content = isMatch ? JSON.stringify(matches) : j.response_format ? JSON.stringify(plan) : 'работает';
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ model: 'mock-model', choices: [{ message: { content } }] }));
     });
@@ -51,6 +62,17 @@ await win.getByRole('button', { name: 'Продолжить' }).click();
 await win.waitForTimeout(400);
 if (await win.getByRole('button', { name: 'Открыть без сохранения' }).count()) await win.getByRole('button', { name: 'Открыть без сохранения' }).click();
 await win.waitForTimeout(900);
+// Подбор проблем по смыслу на шаге «Проблемы и вопросы».
+await win.locator('button[title="Проблемы и вопросы"]').click();
+await win.waitForTimeout(700);
+await win.getByRole('button', { name: /Подобрать по смыслу/ }).click();
+await win.waitForSelector('text=Тестовый ответ: сотрудники загружают', { timeout: 15000 });
+const reasons = await win.locator('span.font-medium', { hasText: 'По смыслу (ИИ):' }).count();
+await win.screenshot({ path: path.join(root, 'tests', 'screens', 'ai-match.png') });
+console.log('Подбор по смыслу: проблем с объяснением —', reasons, '(ожидается 2) · список проблем передан:', matchPrompt.includes('ai-trust-gap'));
+if (reasons !== 2) errors.push('Подбор по смыслу: ожидалось 2 проблемы с объяснением, получено ' + reasons);
+await win.locator('button[title="Регламент"]').click();
+await win.waitForTimeout(700);
 await win.getByRole('button', { name: 'Черновик с ИИ' }).click();
 await win.waitForTimeout(400);
 if (await win.getByRole('button', { name: 'Заменить', exact: true }).count()) await win.getByRole('button', { name: 'Заменить', exact: true }).click();

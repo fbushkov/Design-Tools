@@ -60,6 +60,7 @@ const EMPTY = {
   savedAt: '',
   goals: {}, // отмеченные критерии «как понять, что стало лучше»: { 'проблема#номер': true }
   planStash: {}, // регламенты по другим подходам: при смене подхода правки не теряются
+  aiMatch: null, // подбор проблем по смыслу через ИИ: { matches: [{ id, reason }], model, query }
   savedSig: '', // отпечаток содержимого на момент последнего сохранения в библиотеку
 };
 
@@ -73,8 +74,8 @@ export const makeDraft = (obj) => {
 // Отпечаток содержимого разбора без служебных полей.
 // Пустой список отмеченных критериев в отпечаток не входит: так разборы прежних версий не выглядят изменёнными.
 export const sigOf = (f) => {
-  const { goals, ...rest } = f;
-  return JSON.stringify({ ...rest, savedAt: '', savedSig: '', file: '', ...(goals && Object.keys(goals).length ? { goals } : {}) });
+  const { goals, aiMatch, ...rest } = f;
+  return JSON.stringify({ ...rest, savedAt: '', savedSig: '', file: '', ...(goals && Object.keys(goals).length ? { goals } : {}), ...(aiMatch ? { aiMatch } : {}) });
 };
 export const hasContent = (f) => !!(f.situation || '').trim();
 // Есть ли в черновике работа, которой нет в файле библиотеки.
@@ -177,6 +178,14 @@ export default function Analysis() {
   const unanswered = required.filter((x) => !(f.intake[x.n] || '').trim());
   const query = [f.title, f.situation, ...Object.values(f.intake)].join(' ');
   const ranked = useMemo(() => scoreProblems(base.problems, query, f.categories), [base, query, f.categories]);
+  // Проблемы, подобранные ИИ по смыслу, идут первыми в его порядке, остальные — по словам.
+  const rankedView = useMemo(() => {
+    const m = f.aiMatch?.matches || [];
+    if (!m.length) return ranked;
+    const picked = m.map((x) => ({ ...ranked.find((r) => r.problem.id === x.id), ai: x.reason || 'подобрано по смыслу' })).filter((x) => x.problem);
+    const ids = new Set(picked.map((x) => x.problem.id));
+    return [...picked, ...ranked.filter((r) => !ids.has(r.problem.id))];
+  }, [ranked, f.aiMatch]);
   const selected = f.problems.map((id) => byId.get(id)).filter(Boolean);
   const recs = useMemo(() => rankApproaches(base, selected, query, f.maturity, { offer: f.offer }), [base, selected, query, f.maturity, f.offer]);
   const approach = byId.get(f.approach);
@@ -377,7 +386,7 @@ export default function Analysis() {
         <div className="overflow-auto min-h-0">
           <div className="max-w-[860px] mx-auto px-5 xl:px-8 py-6 space-y-4">
             {tab === 'situation' && <StepSituation f={f} set={set} toggle={toggle} taxonomy={taxonomy} intakeQs={intakeQs} required={required} unanswered={unanswered} />}
-            {tab === 'problems' && <StepProblems f={f} toggle={toggle} set={set} ranked={ranked} questions={questions} query={query} />}
+            {tab === 'problems' && <StepProblems f={f} toggle={toggle} set={set} ranked={rankedView} questions={questions} query={query} />}
             {tab === 'recs' && <StepRecs f={f} set={set} recs={recs} byId={byId} citeIndex={citeIndex} onChosen={() => setTab('plan')} />}
             {tab === 'plan' && approach && plan && (
               <StepPlan
@@ -623,8 +632,28 @@ function StepProblems({ f, toggle, set, ranked, questions, query }) {
     for (const w of query.toLowerCase().replace(/ё/g, 'е').split(/[^a-zа-я]+/)) if (w.length >= 4 && !m.has(w.slice(0, 5))) m.set(w.slice(0, 5), w);
     return m;
   }, [query]);
-  const { openCard } = useApp();
-  const max = ranked[0]?.score || 1;
+  const { openCard, base } = useApp();
+  const max = Math.max(1, ...ranked.map((x) => x.score || 0));
+  // Подбор по смыслу: доступен, когда в настройках включена модель.
+  const [ai, setAi] = useState(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    window.dt.ai.config().then(setAi);
+  }, []);
+  const active = ai?.providers.find((p) => p.id === ai.active);
+  const stale = f.aiMatch && f.aiMatch.query !== query;
+  const runMatch = async () => {
+    setBusy(true);
+    const r = await window.dt.ai.match({
+      situation: query,
+      problems: base.problems.map((p) => ({ id: p.id, title: p.data.title, looks: firstParagraph(sections(p.body)['Как выглядит'], 400) })),
+    });
+    setBusy(false);
+    if (r.ok) {
+      set('aiMatch', { matches: r.matches, model: r.model, query });
+      addToast({ title: 'Проблемы подобраны по смыслу', description: `Модель ${r.model} выбрала ${r.matches.length}. Они стоят первыми в списке.`, color: 'success' });
+    } else if (!r.cancelled) addToast({ title: 'Подбор по смыслу не удался', description: r.error, color: 'danger' });
+  };
   const [who, setWho] = useState('');
   const [showAll, setShowAll] = useState(false);
   // Выбранные показываем всегда, даже если они ниже порога подбора.
@@ -636,10 +665,36 @@ function StepProblems({ f, toggle, set, ranked, questions, query }) {
     <>
       <div>
         <h2 className="text-base font-semibold">Похожие проблемы</h2>
-        <p className="text-sm text-default-500 mt-0.5">Отобраны по словам описания и выбранным категориям. Отметьте те, что похожи на ситуацию, обычно две-три.</p>
+        <p className="text-sm text-default-500 mt-0.5">
+          {f.aiMatch ? 'Первыми — подобранные ИИ по смыслу, ниже — по словам описания.' : 'Отобраны по словам описания и выбранным категориям.'} Отметьте те, что похожи на ситуацию, обычно две-три.
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 -mt-1">
+        {active ? (
+          <>
+            <Button size="sm" variant="flat" color="secondary" startContent={!busy && <Sparkles size={14} />} isLoading={busy} isDisabled={!query.trim()} onPress={runMatch}>
+              {busy ? 'Модель читает описание…' : f.aiMatch ? 'Подобрать по смыслу заново' : 'Подобрать по смыслу (ИИ)'}
+            </Button>
+            {busy && (
+              <Button size="sm" variant="light" color="danger" onPress={() => window.dt.ai.cancel()}>
+                Отменить
+              </Button>
+            )}
+            {f.aiMatch && !busy && (
+              <Button size="sm" variant="light" onPress={() => set('aiMatch', null)}>
+                Убрать подбор ИИ
+              </Button>
+            )}
+            <span className="text-[11px] text-default-400">
+              {stale ? 'Описание изменилось после подбора — подберите заново.' : f.aiMatch ? `Подобрано: ${f.aiMatch.model}` : `Модель: ${active.name}. В неё уйдёт описание ситуации.`}
+            </span>
+          </>
+        ) : (
+          <span className="text-[11px] text-default-400">Подбор по смыслу появится, если включить ИИ-помощника в настройках.</span>
+        )}
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-        {visible.map(({ problem: p, score, hits }) => {
+        {visible.map(({ problem: p, score, hits, ai: why }) => {
           const on = f.problems.includes(p.id);
           return (
             <div
@@ -659,10 +714,19 @@ function StepProblems({ f, toggle, set, ranked, questions, query }) {
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="font-medium text-[13.5px] leading-snug">{p.data.title}</div>
-                  <div className="flex items-center gap-2 mt-2">
-                    <Meter value={score} max={max} className="w-24" />
-                    <span className="text-[11px] text-default-400">совпадение</span>
-                  </div>
+                  {why ? (
+                    <div className="flex items-start gap-1.5 mt-2 text-[12px] text-secondary-700">
+                      <Sparkles size={13} className="mt-0.5 shrink-0" />
+                      <span>
+                        <span className="font-medium">По смыслу (ИИ):</span> {why}
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2 mt-2">
+                      <Meter value={score} max={max} className="w-24" />
+                      <span className="text-[11px] text-default-400">совпадение</span>
+                    </div>
+                  )}
                   <p className="text-xs text-default-500 mt-2 line-clamp-3">{firstParagraph(sections(p.body)['Как выглядит'], 260)}</p>
                   {hits.length > 0 && (
                     <div className="text-[11px] text-default-400 mt-2">

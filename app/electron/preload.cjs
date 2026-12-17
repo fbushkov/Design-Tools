@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld('dt', {
     setActive: (id) => ipcRenderer.invoke('ai:active', id),
     test: (id) => ipcRenderer.invoke('ai:test', id),
     plan: (ctx) => ipcRenderer.invoke('ai:plan', ctx),
+    match: (ctx) => ipcRenderer.invoke('ai:match', ctx),
     cancel: () => ipcRenderer.invoke('ai:cancel'),
   },
   update: {
