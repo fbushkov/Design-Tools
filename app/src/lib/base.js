@@ -107,6 +107,7 @@ const norm = (s) =>
     .replace(/ё/g, 'е')
     .replace(/[^a-zа-я]/g, '');
 const key5 = (s) => norm(s).slice(0, 5);
+const exactKey = (s) => (norm(s).length < 3 || /\d/.test(s) ? '=' + s.toLowerCase().replace(/ё/g, 'е') : null);
 
 export function buildCiteIndex(sources) {
   const byKey = new Map();
@@ -114,7 +115,8 @@ export function buildCiteIndex(sources) {
     const cite = String(s.data.cite || '');
     const surname = cite.split(/[\s,]/)[0];
     if (!surname) continue;
-    const k = key5(surname);
+    // Короткие имена («Ли») и имена с цифрами («152-ФЗ») ищутся целым словом.
+    const k = exactKey(surname) || key5(surname);
     if (!byKey.has(k)) byKey.set(k, []);
     byKey.get(k).push(s);
   }
@@ -122,9 +124,10 @@ export function buildCiteIndex(sources) {
 }
 
 function resolveAuthor(index, text, preferIds) {
-  const words = [...text.matchAll(/([A-ZА-ЯЁ][\p{L}'’-]{2,})/gu)].map((m) => m[1]);
+  const words = [...text.matchAll(/([A-ZА-ЯЁ0-9][\p{L}\d'’-]*)/gu)].map((m) => m[1]);
   for (const w of words) {
-    const list = index.get(key5(w));
+    const exact = index.get('=' + w.toLowerCase().replace(/ё/g, 'е'));
+    const list = exact || (/^[A-ZА-ЯЁ][\p{L}'’-]{2,}$/u.test(w) ? index.get(key5(w)) : null);
     if (!list) continue;
     if (list.length === 1) return list[0].id;
     // Несколько источников одного автора: сначала по году, затем по соавтору, затем по списку карточки.
