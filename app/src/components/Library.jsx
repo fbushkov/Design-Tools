@@ -48,6 +48,36 @@ export default function Library({ which }) {
     detailRef.current?.scrollTo({ top: 0 });
   }, [selId]);
 
+  // Клавиатура: стрелки листают список и из поля поиска, и из самого списка; Enter открывает карточку для чтения.
+  const move = (d, focusList) => {
+    const i = filtered.findIndex((c) => c.id === selId);
+    const next = filtered[Math.max(0, Math.min(filtered.length - 1, i + d))];
+    if (!next) return;
+    setSelected((s) => ({ ...s, [which]: next.id }));
+    requestAnimationFrame(() => {
+      const el = document.getElementById('lib-' + next.id);
+      el?.scrollIntoView({ block: 'nearest' });
+      if (focusList) el?.focus();
+    });
+  };
+  const onKey = (e) => {
+    const inList = e.currentTarget.tagName === 'UL';
+    const step = { ArrowDown: 1, ArrowUp: -1, PageDown: 10, PageUp: -10 }[e.key];
+    if (step) {
+      e.preventDefault();
+      move(step, inList);
+    } else if (e.key === 'Home' && inList) {
+      e.preventDefault();
+      move(-filtered.length, true);
+    } else if (e.key === 'End' && inList) {
+      e.preventDefault();
+      move(filtered.length, true);
+    } else if (e.key === 'Enter' && current) {
+      e.preventDefault();
+      detailRef.current?.focus();
+    }
+  };
+
   const usedCats = useMemo(() => {
     const set = new Set(items.flatMap((c) => [].concat(c.data.category || c.data.categories || c.data.solves || [])));
     return taxonomy.categories.filter((c) => set.has(c.id));
@@ -70,6 +100,7 @@ export default function Library({ which }) {
             onValueChange={setQ}
             isClearable
             onClear={() => setQ('')}
+            onKeyDown={onKey}
           />
           <Select
             aria-label="Категория"
@@ -83,11 +114,11 @@ export default function Library({ which }) {
             ))}
           </Select>
           <div className="text-[11px] text-default-400">
-            {filtered.length} из {items.length}
+            {filtered.length} из {items.length} · ↑↓ листать, Enter — читать карточку
           </div>
         </div>
         <ScrollShadow className="flex-1 px-2 pb-3">
-          <ul className="space-y-0.5" role="listbox" aria-label={KIND[kind].plural}>
+          <ul className="space-y-0.5" role="listbox" aria-label={KIND[kind].plural} onKeyDown={onKey}>
             {filtered.map((c) => {
               const on = c.id === selId;
               const sub =
@@ -100,6 +131,8 @@ export default function Library({ which }) {
               return (
                 <li key={c.id}>
                   <button
+                    id={'lib-' + c.id}
+                    tabIndex={on ? 0 : -1}
                     role="option"
                     aria-selected={on}
                     onClick={() => setSelected((s) => ({ ...s, [which]: c.id }))}
@@ -125,7 +158,7 @@ export default function Library({ which }) {
           {!filtered.length && <EmptyState icon={Search} title="Ничего не найдено" text="Измените запрос или снимите фильтр категории." />}
         </ScrollShadow>
       </aside>
-      <div ref={detailRef} className="overflow-auto min-h-0 bg-content1">
+      <div ref={detailRef} tabIndex={-1} className="overflow-auto min-h-0 bg-content1 outline-none">
         <div className="px-10 py-8">{current ? <CardView card={current} /> : <EmptyState title="Выберите карточку слева" />}</div>
       </div>
     </div>
