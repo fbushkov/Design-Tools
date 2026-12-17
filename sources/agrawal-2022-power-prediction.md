@@ -8,7 +8,7 @@ type: book
 language: en
 link:
 directions: [team-ai, strategy]
-approaches: [point-vs-system-solution-test, hidden-uncertainty-hunt, ai-systems-discovery-canvas, prediction-judgment-split, decision-power-shift-map, coordination-or-modularity-choice, oiled-system-sandbox, feedback-data-loop-design]
+approaches: [point-vs-system-solution-test, prediction-judgment-split, ai-adoption-leadership-crowd-lab, ai-chain-bottleneck-check, ai-claim-verification, ai-observability-feedback-loop, ai-pilot-with-control, ai-task-frontier-mapping, ai-team-composition, automation-by-stage-and-level, decision-rights-clarity, it-after-improvement, loss-mapping, shadow-ai-amnesty]
 categories: [ai-no-effect, resistance, decision-bottleneck, silo-service, employee-experience]
 read: true
 rating:

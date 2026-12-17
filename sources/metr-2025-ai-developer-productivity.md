@@ -8,7 +8,7 @@ type: paper
 language: en
 link:
 directions: [team-ai, diagnostics]
-approaches: [ai-pilot-with-control, ai-task-frontier-mapping, operational-definitions, ai-team-composition, four-key-delivery-metrics]
+approaches: [ai-pilot-with-control, ai-task-frontier-mapping, operational-definitions, ai-team-composition, four-key-delivery-metrics, ai-chain-bottleneck-check, ai-observability-feedback-loop, ai-use-case-screening, evaluation-driven-ai-development, trust-calibration-check]
 categories: [ai-no-effect]
 read: true
 rating:

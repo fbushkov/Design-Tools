@@ -8,7 +8,7 @@ type: document
 language: en
 link: https://doi.org/10.6028/NIST.AI.100-1
 directions: [team-ai, diagnostics]
-approaches: [ai-system-inventory, ai-risk-tiering, human-ai-oversight-roles, ai-go-no-go-gate, ai-risk-current-target-profile, ai-third-party-vendor-check]
+approaches: [ai-system-inventory, ai-risk-tiering, human-ai-oversight-roles, ai-third-party-vendor-check, ai-observability-feedback-loop, ai-pilot-with-control, ai-use-case-screening, ai-use-policy, automation-by-stage-and-level, decision-rights-clarity, evaluation-driven-ai-development, shadow-ai-amnesty, trust-ladder]
 categories: [ai-no-effect, decision-bottleneck, control-surveillance]
 read: true
 rating:

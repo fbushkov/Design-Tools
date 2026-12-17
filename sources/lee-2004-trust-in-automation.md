@@ -8,7 +8,7 @@ type: paper       # Human Factors 46(1), с. 50–80; страницы ниже 
 language: en
 link: https://doi.org/10.1518/hfes.46.1.50_30392
 directions: [team-ai]
-approaches: [trust-calibration-check, trust-basis-disclosure]
+approaches: [trust-calibration-check, ai-pilot-with-control, ai-task-frontier-mapping, automation-by-stage-and-level, human-ai-heuristic-review, trust-ladder]
 categories: [ai-no-effect, resistance, employee-experience]
 read: true
 rating:

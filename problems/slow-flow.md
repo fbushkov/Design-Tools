@@ -5,7 +5,7 @@ directions: [diagnostics, service-design]
 category: [slow-flow]
 maturity: { process: [1, 2, 3], management: [2, 3, 4] }
 scale: [small, mid, large]
-approaches: [four-key-delivery-metrics, team-cognitive-load-check, team-types-and-interaction-modes, chain-link-campaigns, throughput-accounting, failure-demand-analysis, design-against-demand, decision-rights-clarity, initiative-triage, value-stream-map-current, future-state-questions, value-stream-manager, dedicated-product-team, lean-transition-roadmap, level-demand-signals, whole-product-journey-scorecard]
+approaches: [four-key-delivery-metrics, team-cognitive-load-check, team-types-and-interaction-modes, chain-link-campaigns, throughput-accounting, failure-demand-analysis, design-against-demand, decision-rights-clarity, initiative-triage, value-stream-map-current, future-state-questions, value-stream-manager, dedicated-product-team, lean-transition-roadmap, level-demand-signals, whole-product-journey-scorecard, ai-chain-bottleneck-check]
 cases: []
 tags: [поток, время-выхода-на-рынок, очереди, передачи, согласования, узкое-место]
 status: draft
@@ -89,6 +89,8 @@ status: draft
 - **Переход на поток всей компанией.** Пятилетний план с фазами и порядком ([lean-transition-roadmap](../approaches/lean-transition-roadmap.md)).
 
 Где расходятся источники восьмого прохода. **Lean в сервисе и анализ спроса.** Вумек и Джонс переносят такт, канбан и ячейки в офис и медицину без оговорок, анализа типов спроса у них нет (Вумек и Джонс, с. 77, 167–169, 270–271, 344). Сервис у них — мысленные эксперименты (с. 340–351). Седдон предупреждает, что в сервисе производственные инструменты мешают поглощать разнообразие (Седдон, с. 222–287). **Порядок.** Авторы рисуют карту за одну-две недели и сразу начинают кайкаку (Вумек и Джонс, с. 303), Седдон сначала меряет (Седдон, с. 155–166), Ротер и Шук начинают с петли, где успех вероятен, а не с худшего участка (Ротер и Шук, с. 98; Вумек и Джонс, с. 302). **Что меряет скорость.** Вумек и Джонс меряют весь путь от идеи до запуска, но в годах и без методики замера; Accelerate намеренно начинает счёт с коммита (Форсгрен и др., с. 47–49). Позиции не сведены.
+
+**Подходы двенадцатого прохода.** ИИ ускорил одно звено, а работа ждёт ревью, согласований и окон выпуска ниже по потоку: проверка цепочки и замер на её выходе ([ai-chain-bottleneck-check](../approaches/ai-chain-bottleneck-check.md); Моллик 2026, с. 119–121).
 
 ## Как понять, что стало лучше
 

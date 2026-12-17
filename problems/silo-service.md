@@ -5,7 +5,7 @@ directions: [service-design]
 category: [silo-service]
 maturity: { process: [1, 2, 3], management: [2, 3] }
 scale: [small, mid, large]
-approaches: [outside-in-value, failure-demand-analysis, design-against-demand, dark-matter-mapping, matter-meta-zoom, experience-journey-map, mess-formulation, service-blueprint, service-prototyping, solve-resolve-dissolve, ai-team-composition, culture-traits-diagnosis, studio-week, jobs-to-be-done, team-types-and-interaction-modes, customer-effort-score, channel-stickiness, next-issue-avoidance, value-stream-map-current, value-stream-manager, blueprint-business-case, service-ecology-map, service-safari, map-type-selection, journey-management-readiness, whole-product-journey-scorecard, outcome-strategy-cascade]
+approaches: [outside-in-value, failure-demand-analysis, design-against-demand, dark-matter-mapping, matter-meta-zoom, experience-journey-map, mess-formulation, service-blueprint, service-prototyping, solve-resolve-dissolve, ai-team-composition, culture-traits-diagnosis, studio-week, jobs-to-be-done, team-types-and-interaction-modes, customer-effort-score, channel-stickiness, next-issue-avoidance, value-stream-map-current, value-stream-manager, blueprint-business-case, service-ecology-map, service-safari, map-type-selection, journey-management-readiness, whole-product-journey-scorecard, outcome-strategy-cascade, point-vs-system-solution-test]
 cases: []
 tags: [межфункциональное-взаимодействие, клиентский-путь, поток]
 status: draft
@@ -123,6 +123,8 @@ status: draft
 Где расходятся источники восьмого прохода. **Реорганизация по фазам пути.** Калбах подаёт команды по фазам пути как решение (Калбах, с. 528–531), не обсуждая цену и новые стыки между фазами. Скелтон и Паис требуют задавать режимы взаимодействия на каждом стыке (Скелтон и Паис, с. 129–145), Дауни считает погоню за идеальной структурой путём к вечной реорганизации (Дауни, с. 122–126). Позиции не сведены.
 
 **Подходы десятого прохода.** Команды срывают цели друг друга: раз в квартал сверить зависимости между командами — раздел «Сверка зависимостей» в [outcome-strategy-cascade](../approaches/outcome-strategy-cascade.md) (Доэрр, с. 76, 80–81). Цели ставить продуктовой команде, а не функциональному отделу (Каган у Уодтке, с. 125–127; [dedicated-product-team](../approaches/dedicated-product-team.md)). Где расходятся источники: Доэрр требует одного владельца у каждой цели (Доэрр, с. 81), что противоречит [system-before-person](../approaches/system-before-person.md) и общим целям команд у Кагана.
+
+**Подходы двенадцатого прохода.** ИИ в одном отделе выбрасывает неопределённость в соседний, а выгода и издержки внедрения лежат в разных подразделениях: проверка зависимых решений и выбор между координацией и модульностью ([point-vs-system-solution-test](../approaches/point-vs-system-solution-test.md); Агравал и др., с. 223–230, 263–264).
 
 ## Как понять, что стало лучше
 

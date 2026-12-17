@@ -5,7 +5,7 @@ directions: [strategy, diagnostics]
 category: [decision-bottleneck]
 maturity: { management: [1, 2] }
 scale: [micro, small, mid]
-approaches: [rules-for-top-first, idealized-design, decision-record, leverage-points, humble-inquiry, decision-rights-clarity, culture-traits-diagnosis, growth-phase-diagnosis, decision-implementability-audit, four-key-delivery-metrics, paei-role-gap, participation-diamond, positional-analysis, team-types-and-interaction-modes, immunity-to-change-map, big-assumption-test, value-stream-manager, helping-mode-choice, client-map, group-process-observation]
+approaches: [rules-for-top-first, idealized-design, decision-record, leverage-points, humble-inquiry, decision-rights-clarity, culture-traits-diagnosis, growth-phase-diagnosis, decision-implementability-audit, four-key-delivery-metrics, paei-role-gap, participation-diamond, positional-analysis, team-types-and-interaction-modes, immunity-to-change-map, big-assumption-test, value-stream-manager, helping-mode-choice, client-map, group-process-observation, ai-risk-tiering, human-ai-oversight-roles, prediction-judgment-split]
 cases: []
 tags: [собственник, полномочия, преемственность, российский-контекст]
 status: draft
@@ -71,6 +71,8 @@ status: draft
 | Копит ли компания информацию или она течёт свободно? Что бывает, если обойти начальника и пойти к старшему — наказывают или поощряют? | Сотрудникам разных уровней | Информация как власть держит решения наверху (индекс доверия Сейдмана) | Доэрр, с. 166 |
 | Кто отвечает за выручку? | Каждому руководителю отдельно | Ответственность за главный результат не назначена, поэтому всё сходится на первом лице (вопрос из кейса Zume) | Доэрр, с. 155 |
 | Чётко ли определены ваши приоритеты? Умеете ли вы принимать решения быстро и уверенно? | Собственнику, первому лицу | Узкое место — размытые приоритеты самого собственника, а не нехватка людей | Кауфман, изд. 2020, с. 462 (из «49 вопросов» для самопроверки, перенос на собственника сделан куратором) |
+| Кто отвечает за последствия работы ИИ-инструмента, может ли любой сотрудник его назвать, и кто вправе остановить систему? | Руководству, сотрудникам | Решения об ИИ не имеют владельца или все уходят к одному человеку | Кодекс этики ИИ, п. 3.2, с. 6; NIST 2023, GOVERN 2.3, MANAGE 2.4, с. 28, 37 (вопрос выведен конспектором) |
+| Кто после внедрения ИИ на деле задаёт порог и цену ошибки в решении — тот же человек, что раньше, или тот, кто настроил систему? | Руководителю процесса | Право решать незаметно перешло к тому, кто задал порог | Агравал и др., с. 196–197, 206–208 |
 
 ## Что делать в зависимости от зрелости
 
@@ -109,6 +111,8 @@ status: draft
 **Подходы девятого прохода.** Решения на совещаниях руководства принимаются молча или властью и потом не исполняются: наблюдать процесс группы ([group-process-observation](../approaches/group-process-observation.md)) и сделать явным способ решения ([decision-rights-clarity](../approaches/decision-rights-clarity.md), раздел Шейна 1999). Консультанта зовут «разгрузить собственника», а проблема в его стиле: выбрать режим помощи и не становиться экспертом с готовым рецептом ([helping-mode-choice](../approaches/helping-mode-choice.md)), разобраться, кто основной клиент ([client-map](../approaches/client-map.md)).
 
 Где расходятся источники девятого прохода. Бриджес видит обновление стареющей организации как возврат к началу цикла — к Мечте и духу Предприятия (Бриджес, с. 140–143), Грейнер — что к стилю прошлой фазы вернуться нельзя (Грейнер, с. 6–7). Подробнее в [growth-phase-diagnosis](../approaches/growth-phase-diagnosis.md).
+
+**Подходы двенадцатого прохода.** Решения о допуске ИИ копятся у одного руководителя: уровни риска задают, кто что решает ([ai-risk-tiering](../approaches/ai-risk-tiering.md)), роли и право остановить систему — [human-ai-oversight-roles](../approaches/human-ai-oversight-roles.md). Не ясно, чьё суждение стоит за решением, которое улучшает ИИ, — [prediction-judgment-split](../approaches/prediction-judgment-split.md) и раздел об ИИ в [decision-rights-clarity](../approaches/decision-rights-clarity.md).
 
 ## Как понять, что стало лучше
 

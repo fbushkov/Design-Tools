@@ -3,7 +3,7 @@ id: trust-ladder
 title: Лестница доверия — от жёстких гарантий к мягким
 directions: [strategy, team-ai]
 solves: [control-surveillance, resistance]
-sources: [auzan-2022-cultural-codes, ackoff-emery-1972-purposeful-systems, berman-knight-2006-financial-intelligence, muller-2018-tyranny-of-metrics, austin-1996-measuring-managing-performance, ledeneva-2006-how-russia-works, bernstein-2012-transparency-paradox, kellogg-2020-algorithms-at-work, edmondson-2018-fearless-organization, prigozhin-2003-org-development-methods, bridges-1991-managing-transitions, kaufman-2010-personal-mba]
+sources: [auzan-2022-cultural-codes, ackoff-emery-1972-purposeful-systems, berman-knight-2006-financial-intelligence, muller-2018-tyranny-of-metrics, austin-1996-measuring-managing-performance, ledeneva-2006-how-russia-works, bernstein-2012-transparency-paradox, kellogg-2020-algorithms-at-work, edmondson-2018-fearless-organization, prigozhin-2003-org-development-methods, bridges-1991-managing-transitions, kaufman-2010-personal-mba, lee-2004-trust-in-automation, nist-2023-ai-rmf]
 maturity_min: {}
 stages_fit: []
 stages_harm: []
@@ -41,6 +41,8 @@ status: draft
 - Лестница не работает, если верх сам не держит обязательств. Тогда ступень рушится (см. [rules-for-top-first](rules-for-top-first.md)).
 - Уточнение Леденёвой. Доверие раздвоено: к институтам и «чужим» почти нулевое, к своим предельно высокое. Высокое доверие к партнёрам держится на неформальном принуждении («всегда знаешь, кому позвонить, если клиент не заплатит») и укрепляет личное доверие за счёт обобщённого (Леденёва, с. 39–40, 184–185, 205). Ступень личного доверия не обязательно ведёт к следующей, она может закрепить замкнутый круг своих. Низкое доверие к процедурам не означает низкого доверия вообще, и формальная процедура в компании конкурирует с личными связями (перенос на компанию сделан конспектором).
 - Келлогг и соавторы против лестницы. Лестница предполагает, что контроль можно ослаблять по мере доверия. В рамке теории трудового процесса контроль и сопротивление — постоянный спор интересов (Келлогг и др., с. 369), а рейтинги платформ, которые Аузан считает новым институтом доверия, у них инструмент дисциплины: скачут, дискриминируют и раздуваются (с. 379, 392). Сами авторы признают, что рамка заранее считает отношения антагонистическими (с. 383).
+
+- **Доверие к ИИ — другая лестница (двенадцатый проход).** Ли и Си поддерживают мысль, что доверие заменяет надзор там, где всё проверить нельзя (Ли и Си, с. 3), и что процедурные гарантии не помогают, когда нарушены ценности (с. 12, 14). Но у автоматики нет намерений и нет симметрии отношений (с. 17), поэтому ступени доверия между людьми на доверие к ИИ переносить нельзя; цель там — уместное, а не высокое доверие, см. [trust-calibration-check](trust-calibration-check.md). Рамка NIST называет надёжность ИИ «социальным понятием» и связывает доверие с прозрачностью (NIST 2023, с. 17, 20), но сама наращивает документы, контроль и надзор. ИИ-политика только из запретов и аудитов может толкать к скрытому использованию (гипотеза конспектора NIST, опора — Моллик и Леденёва, не рамка), см. [shadow-ai-amnesty](shadow-ai-amnesty.md).
 
 ## Как я его адаптирую
 

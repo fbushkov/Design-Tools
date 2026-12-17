@@ -8,7 +8,7 @@ type: document
 language: ru
 link:
 directions: [team-ai, diagnostics]
-approaches: [ai-service-pd-gate, pd-flow-inventory]
+approaches: [ai-adoption-leadership-crowd-lab, ai-observability-feedback-loop, ai-pilot-with-control, ai-risk-tiering, ai-system-inventory, ai-third-party-vendor-check, ai-use-policy, algorithmic-control-audit, automation-by-stage-and-level, human-ai-oversight-roles, shadow-ai-amnesty]
 categories: [ai-no-effect, control-surveillance]
 read: true
 rating:

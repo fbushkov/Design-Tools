@@ -8,7 +8,7 @@ type: paper
 language: en
 link:
 directions: [team-ai]
-approaches: [automation-by-stage-and-level, ai-task-frontier-mapping, human-ai-heuristic-review]
+approaches: [automation-by-stage-and-level, ai-task-frontier-mapping, human-ai-heuristic-review, prediction-judgment-split, trust-calibration-check]
 categories: [ai-no-effect, routine-load, employee-experience]
 read: true
 rating:

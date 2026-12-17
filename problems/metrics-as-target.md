@@ -5,7 +5,7 @@ directions: [strategy, diagnostics]
 category: [metrics-as-target]
 maturity: { management: [2, 3], data: [2, 3] }
 scale: [small, mid, large]
-approaches: [diagnostic-vs-reward-metrics, purpose-derived-measures, targets-to-process-data, process-behavior-chart, system-before-person, operational-definitions, balancing-counter-metrics, mess-formulation, program-logic-model, system-traps, ceremony-audit, rule-feasibility-check, hump-chart, measure-vs-delegate-matrix, four-key-delivery-metrics, nominal-vs-real-allocation, outcome-strategy-cascade, psych-safety-toolkit, throughput-accounting, next-issue-avoidance, give-control-to-get-control, blueprint-business-case, level-demand-signals, okr-weekly-rhythm, committed-vs-aspirational-goals, continuous-performance-conversations]
+approaches: [diagnostic-vs-reward-metrics, purpose-derived-measures, targets-to-process-data, process-behavior-chart, system-before-person, operational-definitions, balancing-counter-metrics, mess-formulation, program-logic-model, system-traps, ceremony-audit, rule-feasibility-check, hump-chart, measure-vs-delegate-matrix, four-key-delivery-metrics, nominal-vs-real-allocation, outcome-strategy-cascade, psych-safety-toolkit, throughput-accounting, next-issue-avoidance, give-control-to-get-control, blueprint-business-case, level-demand-signals, okr-weekly-rhythm, committed-vs-aspirational-goals, continuous-performance-conversations, ai-claim-verification]
 cases: []
 tags: [kpi, goodhart-law, цели, премии]
 status: draft
@@ -144,6 +144,8 @@ status: draft
 - **Цели пишут под аттестацию и премию.** Развести разговор об оплате и разговор о работе ([continuous-performance-conversations](../approaches/continuous-performance-conversations.md)).
 
 Где расходятся источники десятого прохода. Уодтке ставит одну цель на компанию и считает, что OKR — не всё, что делает команда (Уодтке, с. 152, 161), Доэрр — 3–5 целей и тест «заметная работа не покрыта — добавьте» (Доэрр, с. 36, 52, 198). Уодтке запрещает менять цели посреди квартала (Уодтке, с. 123), Доэрр разрешает (Доэрр, с. 95–96, 207). Оба назначают цифры ключевых результатов без метода, против чего Седдон и Деминг (Седдон, с. 91–102; Деминг, с. 63, 66–67). Данных нет ни у одного: притча и истории успеха. Отвязка целей от оценки: Доэрр и Пакнад за (Доэрр, с. 136; Уодтке, с. 155–158), но в Google OKR — до трети оценки (Доэрр, с. 137–138), история Таити — растяжка с наградой и коллективным наказанием (с. 110–111), а Уодтке советует личные OKR для «трудного сотрудника» (Уодтке, с. 122). Доэрр опирается на Локка (Доэрр, с. 18–19), Ордоньес считает этот перенос непроверенным (Ордоньес и др., с. 4, 18–19).
+
+**Подходы двенадцатого прохода.** ИИ обучен на показателе-заменителе — затратах вместо потребности, арестах вместо преступлений — и закрепляет практику тех, кто этот показатель создал (Нараянан и Капур, с. 41, 55–56, 68–69): проверить, что модель предсказывает на деле, до покупки ([ai-claim-verification](../approaches/ai-claim-verification.md)).
 
 ## Как понять, что стало лучше
 

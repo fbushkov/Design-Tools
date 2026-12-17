@@ -8,7 +8,7 @@ type: document
 language: ru
 link:
 directions: [team-ai, diagnostics]
-approaches: [ai-use-policy, human-ai-oversight-roles, ai-risk-tiering, ai-ethics-officer-role]
+approaches: [ai-use-policy, human-ai-oversight-roles, ai-risk-tiering, algorithmic-control-audit, automation-by-stage-and-level, decision-rights-clarity]
 categories: [control-surveillance, decision-bottleneck, ai-no-effect]
 read: true
 rating:
