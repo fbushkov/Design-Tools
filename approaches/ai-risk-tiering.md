@@ -2,7 +2,7 @@
 id: ai-risk-tiering
 title: Уровни риска ИИ-сценариев и решение «запускать или нет»
 directions: [team-ai]
-solves: [ai-no-effect, decision-bottleneck]
+solves: [ai-no-effect, decision-bottleneck, ai-data-ungoverned]
 sources: [nist-2023-ai-rmf, nist-2024-genai-profile, ai-alliance-2021-ethics-code, huyen-2025-ai-engineering, law-152fz-2006-personal-data, mollick-2024-co-intelligence]
 maturity_min: { ai: 2 }
 stages_fit: []

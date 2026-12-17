@@ -2,7 +2,7 @@
 id: trust-calibration-check
 title: Проверка калибровки доверия к ИИ — где полагаются слишком, где слишком мало
 directions: [team-ai, diagnostics]
-solves: [ai-no-effect, resistance]
+solves: [ai-no-effect, resistance, ai-trust-gap]
 sources: [lee-2004-trust-in-automation, metr-2025-ai-developer-productivity, parasuraman-2000-levels-of-automation, brynjolfsson-2025-genai-at-work, mollick-2024-co-intelligence, nist-2024-genai-profile, huyen-2025-ai-engineering]
 maturity_min: { ai: 2 }
 stages_fit: []

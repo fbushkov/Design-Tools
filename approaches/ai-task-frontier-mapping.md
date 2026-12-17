@@ -2,7 +2,7 @@
 id: ai-task-frontier-mapping
 title: Разметка задач по «зубчатой границе» возможностей ИИ
 directions: [team-ai, diagnostics]
-solves: [ai-no-effect, routine-load]
+solves: [ai-no-effect, routine-load, ai-trust-gap]
 sources: [dellacqua-2026-jagged-frontier, brynjolfsson-2025-genai-at-work, parasuraman-2000-levels-of-automation, seddon-2003-freedom-from-command, deming-1982-out-of-crisis, mollick-2024-co-intelligence, metr-2025-ai-developer-productivity, dellacqua-2025-cybernetic-teammate, bainbridge-1983-ironies-of-automation, kalbach-2016-mapping-experiences, agrawal-2022-power-prediction, mollick-2026-co-existence, lee-2004-trust-in-automation, narayanan-2024-ai-snake-oil]
 maturity_min: { ai: 2 }
 stages_fit: []

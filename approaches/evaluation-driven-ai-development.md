@@ -2,7 +2,7 @@
 id: evaluation-driven-ai-development
 title: Оценка до разработки — критерии, рубрика и наборы тестов для ИИ-приложения
 directions: [team-ai]
-solves: [ai-no-effect]
+solves: [ai-no-effect, ai-trust-gap]
 sources: [huyen-2025-ai-engineering, nist-2024-genai-profile, nist-2023-ai-rmf, metr-2025-ai-developer-productivity, mollick-2026-co-existence]
 maturity_min: { ai: 2, data: 2 }
 stages_fit: []

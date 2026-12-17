@@ -2,7 +2,7 @@
 id: human-ai-oversight-roles
 title: Роли человека при ИИ — кто отвечает, кто может отменить, как обжаловать
 directions: [team-ai]
-solves: [decision-bottleneck, ai-no-effect, control-surveillance, employee-experience]
+solves: [decision-bottleneck, ai-no-effect, control-surveillance, employee-experience, ai-data-ungoverned, ai-trust-gap]
 sources: [nist-2023-ai-rmf, nist-2024-genai-profile, ai-alliance-2021-ethics-code, narayanan-2024-ai-snake-oil, law-152fz-2006-personal-data, bainbridge-1983-ironies-of-automation, mollick-2026-co-existence]
 maturity_min: { ai: 2 }
 stages_fit: []

@@ -2,7 +2,7 @@
 id: automation-by-stage-and-level
 title: Распределение работы между человеком и ИИ по стадиям и уровням
 directions: [team-ai]
-solves: [ai-no-effect, routine-load, employee-experience]
+solves: [ai-no-effect, routine-load, employee-experience, ai-trust-gap]
 sources: [parasuraman-2000-levels-of-automation, amershi-2019-human-ai-guidelines, brynjolfsson-2025-genai-at-work, dellacqua-2026-jagged-frontier, kaufman-2010-personal-mba, mollick-2024-co-intelligence, bainbridge-1983-ironies-of-automation, kellogg-2020-algorithms-at-work, prigozhin-2007-disorganization, prigozhin-2003-org-development-methods, huyen-2025-ai-engineering, narayanan-2024-ai-snake-oil, mollick-2026-co-existence, lee-2004-trust-in-automation, nist-2023-ai-rmf, nist-2024-genai-profile, law-152fz-2006-personal-data, agrawal-2022-power-prediction, ai-alliance-2021-ethics-code]
 maturity_min: { ai: 2, process: 2 }
 stages_fit: []

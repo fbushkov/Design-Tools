@@ -2,7 +2,7 @@
 id: ai-use-policy
 title: Политика работы с ИИ — какие данные можно отправлять, какие инструменты разрешены, кто отвечает
 directions: [team-ai]
-solves: [ai-no-effect, control-surveillance, employee-experience]
+solves: [ai-no-effect, control-surveillance, employee-experience, ai-data-ungoverned]
 sources: [ai-alliance-2021-ethics-code, nist-2024-genai-profile, nist-2023-ai-rmf, law-152fz-2006-personal-data, mollick-2026-co-existence, narayanan-2024-ai-snake-oil]
 maturity_min: { ai: 2 }
 stages_fit: []

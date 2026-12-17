@@ -2,7 +2,7 @@
 id: ai-third-party-vendor-check
 title: Допуск внешнего ИИ-сервиса — договор, данные, страна обработки, запасной вариант
 directions: [team-ai]
-solves: [ai-no-effect]
+solves: [ai-no-effect, ai-data-ungoverned]
 sources: [nist-2023-ai-rmf, nist-2024-genai-profile, law-152fz-2006-personal-data, huyen-2025-ai-engineering]
 maturity_min: { ai: 2 }
 stages_fit: []

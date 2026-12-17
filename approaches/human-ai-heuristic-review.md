@@ -2,7 +2,7 @@
 id: human-ai-heuristic-review
 title: Эвристическая проверка ИИ-функции по 18 правилам
 directions: [team-ai, service-design]
-solves: [ai-no-effect, employee-experience, control-surveillance]
+solves: [ai-no-effect, employee-experience, control-surveillance, ai-trust-gap]
 sources: [amershi-2019-human-ai-guidelines, parasuraman-2000-levels-of-automation, brynjolfsson-2025-genai-at-work, bainbridge-1983-ironies-of-automation, kellogg-2020-algorithms-at-work, lee-2004-trust-in-automation, nist-2024-genai-profile, mollick-2026-co-existence, narayanan-2024-ai-snake-oil]
 maturity_min: { ai: 2 }
 stages_fit: []

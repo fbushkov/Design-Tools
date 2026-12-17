@@ -2,7 +2,7 @@
 id: shadow-ai-amnesty
 title: Амнистия теневого ИИ — вывести находки сотрудников из подполья
 directions: [team-ai]
-solves: [ai-no-effect, resistance, control-surveillance]
+solves: [ai-no-effect, resistance, control-surveillance, ai-data-ungoverned]
 sources: [mollick-2024-co-intelligence, brynjolfsson-2025-genai-at-work, dellacqua-2026-jagged-frontier, ledeneva-2006-how-russia-works, mollick-2026-co-existence, law-152fz-2006-personal-data, nist-2024-genai-profile, nist-2023-ai-rmf, agrawal-2022-power-prediction]
 maturity_min: { ai: 2 }
 stages_fit: []

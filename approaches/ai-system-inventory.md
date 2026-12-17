@@ -2,7 +2,7 @@
 id: ai-system-inventory
 title: Реестр ИИ-систем и потоков данных — что используется, кем, с какими данными и кто владелец
 directions: [team-ai, diagnostics]
-solves: [ai-no-effect, control-surveillance]
+solves: [ai-no-effect, control-surveillance, ai-data-ungoverned]
 sources: [nist-2023-ai-rmf, nist-2024-genai-profile, law-152fz-2006-personal-data, mollick-2024-co-intelligence]
 maturity_min: { ai: 2 }
 stages_fit: []

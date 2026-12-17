@@ -2,7 +2,7 @@
 id: ai-observability-feedback-loop
 title: Наблюдение за ИИ после запуска — сигналы сбоев, данные обратной связи, инциденты и отключение
 directions: [team-ai]
-solves: [ai-no-effect, employee-experience]
+solves: [ai-no-effect, employee-experience, ai-trust-gap]
 sources: [huyen-2025-ai-engineering, nist-2024-genai-profile, nist-2023-ai-rmf, agrawal-2022-power-prediction, law-152fz-2006-personal-data, metr-2025-ai-developer-productivity]
 maturity_min: { ai: 3, data: 2 }
 stages_fit: []

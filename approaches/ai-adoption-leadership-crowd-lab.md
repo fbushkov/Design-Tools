@@ -2,7 +2,7 @@
 id: ai-adoption-leadership-crowd-lab
 title: Лидерство, Толпа и Лаборатория — внедрение ИИ через картину будущей работы, находки сотрудников и центр, который их разносит
 directions: [team-ai, strategy]
-solves: [ai-no-effect, resistance, control-surveillance]
+solves: [ai-no-effect, resistance, control-surveillance, ai-data-ungoverned]
 sources: [mollick-2026-co-existence, mollick-2024-co-intelligence, agrawal-2022-power-prediction, nist-2024-genai-profile, law-152fz-2006-personal-data, dellacqua-2026-jagged-frontier]
 maturity_min: { ai: 2 }
 stages_fit: []

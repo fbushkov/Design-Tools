@@ -2,7 +2,7 @@
 id: ai-claim-verification
 title: Проверка обещаний ИИ до покупки — что модель предсказывает на деле, на ком проверена, сколько ложных тревог
 directions: [team-ai, diagnostics]
-solves: [ai-no-effect, metrics-as-target, control-surveillance]
+solves: [ai-no-effect, metrics-as-target, control-surveillance, ai-trust-gap]
 sources: [narayanan-2024-ai-snake-oil, muller-2018-tyranny-of-metrics, agrawal-2022-power-prediction, nist-2024-genai-profile]
 maturity_min: { data: 2 }
 stages_fit: []
