@@ -47,6 +47,13 @@ async function pullOne(dir) {
     return r;
   };
   const ident = await identity(dir);
+  // Служебный файл npm меняется сам при запуске из исходников и мешает обновлению. В базе он не нужен:
+  // возвращаем версию из репозитория, если, кроме него, ничего не изменено.
+  const st = await run(['status', '--porcelain']);
+  const changed = st.ok ? st.out.split('\n').filter(Boolean) : [];
+  if (changed.length && changed.every((l) => /\sapp\/package-lock\.json$/.test(l))) {
+    await run(['checkout', 'HEAD', '--', 'app/package-lock.json']);
+  }
   const r = await run([...ident, 'pull', '--rebase', '--autostash']);
   if (!r.ok) {
     if (r.missing) return { ok: false, message: NO_GIT, log: log.join('\n') };

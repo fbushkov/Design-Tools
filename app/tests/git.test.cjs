@@ -90,6 +90,27 @@ const check = (name, cond, extra = '') => {
   check('конфликт: файл пользователя цел', fs.readFileSync(path.join(user, 'analyses/2026-01-02-b.md'), 'utf8') === 'правка пользователя');
   check('конфликт: репозиторий не застрял в rebase', !fs.existsSync(path.join(user, '.git', 'rebase-merge')) && !fs.existsSync(path.join(user, '.git', 'rebase-apply')));
 
+  // База: служебный app/package-lock.json изменён у пользователя (npm install) и в GitHub — обновление проходит.
+  const baseRemote = path.join(root, 'base.git');
+  sh(root, 'init', '--bare', '-b', 'main', baseRemote);
+  const baseC = path.join(root, 'base-claude');
+  sh(root, 'clone', baseRemote, baseC);
+  write(baseC, 'app/package-lock.json', '{"v":1}');
+  write(baseC, 'taxonomy.md', 'словарь');
+  sh(baseC, 'add', '-A');
+  sh(baseC, '-c', 'user.name=c', '-c', 'user.email=c@x', 'commit', '-m', 'init');
+  sh(baseC, 'push', '-u', 'origin', 'main');
+  const baseU = path.join(root, 'base-user');
+  sh(root, 'clone', baseRemote, baseU);
+  write(baseC, 'app/package-lock.json', '{"v":2}');
+  write(baseC, 'taxonomy.md', 'словарь 2');
+  sh(baseC, '-c', 'user.name=c', '-c', 'user.email=c@x', 'commit', '-am', 'новое');
+  sh(baseC, 'push');
+  write(baseU, 'app/package-lock.json', '{"v":"local npm"}');
+  p = await pullAll([baseU]);
+  check('база: изменённый package-lock.json не мешает обновлению', p.ok && fs.readFileSync(path.join(baseU, 'taxonomy.md'), 'utf8') === 'словарь 2', p.message + '\n' + p.log);
+  check('база: package-lock.json как в GitHub, без конфликта', sh(baseU, 'status', '--porcelain').trim() === '' && fs.readFileSync(path.join(baseU, 'app/package-lock.json'), 'utf8') === '{"v":2}', sh(baseU, 'status', '--porcelain'));
+
   // Не репозиторий.
   const plain = path.join(root, 'plain');
   write(plain, 'analyses/x.md', 'x');
