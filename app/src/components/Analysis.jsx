@@ -36,7 +36,7 @@ import {
 import { useApp } from '../state.jsx';
 import Markdown from './Markdown.jsx';
 import { Panel, Segmented, Meter, Hotkey, KindIcon, EmptyState, Help, FieldLabel } from './ui.jsx';
-import { sections, sectionStarting, tableRows, listItems, firstParagraph, scoreProblems, rankApproaches, citesIn, slug } from '../lib/base.js';
+import { sections, sectionStarting, tableRows, listItems, firstParagraph, scoreProblems, rankApproaches, citesIn, slug, stems } from '../lib/base.js';
 
 const EMPTY = {
   title: '',
@@ -161,8 +161,19 @@ export default function Analysis() {
   const set = (k, v) => setF((s) => ({ ...s, [k]: v }));
   const toggle = (k, v) => setF((s) => ({ ...s, [k]: s[k].includes(v) ? s[k].filter((x) => x !== v) : [...s[k], v] }));
 
-  const intakeQs = useMemo(() => tableRows(base.intake).map((r) => ({ n: r[0], q: r[1], why: r[2] })), [base]);
-  const required = intakeQs.filter((x) => f.mode === 'full' || Number(x.n) <= 4);
+  // Вопросы И1–И6 из раздела «Если в ситуации есть ИИ» показываются, когда ситуация про ИИ или на них уже есть ответы.
+  const aiSituation = useMemo(
+    () =>
+      stems([f.title, f.situation, ...Object.values(f.intake)].join(' ')).has('нейро') ||
+      [...f.categories, ...(f.problems || [])].some((c) => AI_CATEGORIES.includes(c)) ||
+      Object.keys(f.intake).some((k) => /^И/.test(k) && (f.intake[k] || '').trim()),
+    [f.title, f.situation, f.intake, f.categories, f.problems]
+  );
+  const intakeQs = useMemo(
+    () => [...tableRows(base.intake).map((r) => ({ n: r[0], q: r[1], why: r[2] })), ...(aiSituation ? aiIntake(base.intake) : [])],
+    [base, aiSituation]
+  );
+  const required = intakeQs.filter((x) => f.mode === 'full' || !isExtraQuestion(x.n));
   const unanswered = required.filter((x) => !(f.intake[x.n] || '').trim());
   const query = [f.title, f.situation, ...Object.values(f.intake)].join(' ');
   const ranked = useMemo(() => scoreProblems(base.problems, query, f.categories), [base, query, f.categories]);
@@ -402,6 +413,15 @@ export default function Analysis() {
 
 /* ---------- Шаг 1 ---------- */
 
+const AI_CATEGORIES = ['ai-no-effect', 'ai-data-ungoverned', 'ai-trust-gap'];
+// Вопрос нужен только в полном режиме: постоянные с пятого и все вопросы для ИИ.
+const isExtraQuestion = (n) => !/^\d+$/.test(String(n)) || Number(n) > 4;
+// «- **И1. Вопрос.** Зачем» из раздела «Если в ситуации есть ИИ».
+function aiIntake(md) {
+  const part = (md || '').split(/^## Если в ситуации есть ИИ/m)[1]?.split(/^## /m)[0] || '';
+  return [...part.matchAll(/^- \*\*(И\d+)\.\s*(.+?)\*\*\s*(.*)$/gm)].map((m) => ({ n: m[1], q: m[2].trim(), why: m[3].trim() }));
+}
+
 function StepSituation({ f, set, toggle, taxonomy, intakeQs, required, unanswered }) {
   return (
     <>
@@ -541,7 +561,7 @@ function StepSituation({ f, set, toggle, taxonomy, intakeQs, required, unanswere
       >
         <Accordion selectionMode="multiple" isCompact variant="light" className="px-0" itemClasses={{ title: 'text-[13px]', trigger: 'py-2' }}>
           {intakeQs.map((x) => {
-            const off = f.mode === 'quick' && Number(x.n) > 4;
+            const off = f.mode === 'quick' && isExtraQuestion(x.n);
             const ok = !!(f.intake[x.n] || '').trim();
             return (
               <AccordionItem
