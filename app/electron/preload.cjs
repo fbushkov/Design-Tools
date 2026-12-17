@@ -32,4 +32,5 @@ contextBridge.exposeInMainWorld('dt', {
   pushAnalyses: (msg) => ipcRenderer.invoke('git:push-analyses', msg),
   setup: (dir, branch) => ipcRenderer.invoke('git:setup', dir, branch),
   open: (p) => ipcRenderer.invoke('shell:open', p),
+  log: { tail: () => ipcRenderer.invoke('log:tail'), open: () => ipcRenderer.invoke('log:open') },
 });

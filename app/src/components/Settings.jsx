@@ -122,6 +122,24 @@ export default function Settings() {
         <AISettings />
         <UpdatePanel />
 
+        <Panel title="Журнал ошибок" subtitle="Если что-то сломалось, скопируйте журнал и вставьте его в чат с Claude: в нём последние ошибки программы и git.">
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="flat"
+              onPress={async () => {
+                const r = await window.dt.log.tail();
+                await navigator.clipboard.writeText(r.text || 'Журнал пуст.');
+                addToast({ title: r.text ? 'Журнал скопирован' : 'Журнал пуст', description: r.text ? 'Вставьте его в чат с Claude.' : 'Ошибок пока не было.', color: 'success' });
+              }}
+            >
+              Скопировать журнал
+            </Button>
+            <Button variant="light" onPress={() => window.dt.log.open()}>
+              Показать файл
+            </Button>
+          </div>
+        </Panel>
+
         {(log || pullLog) && (
           <Panel title="Журнал git">
             <Code className="whitespace-pre-wrap block p-3 text-xs w-full" size="sm">

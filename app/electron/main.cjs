@@ -4,6 +4,7 @@ const fs = require('fs');
 const { loadBase, bookPage, clearBookCache, saveAnalysis, deleteAnalysis, updateAnalysisMeta } = require('./data.cjs');
 const ai = require('./ai.cjs');
 const { git, hasGit, pullAll, pushAnalyses, NO_GIT } = require('./git.cjs');
+const log = require('./log.cjs');
 
 const REPOS = {
   base: 'https://github.com/fbushkov/Design-Tools.git',
@@ -81,6 +82,12 @@ function createWindow() {
     },
   });
   win.setMenuBarVisibility(false);
+  // Ошибки интерфейса — в журнал.
+  win.webContents.on('console-message', (e, level, message, line, sourceId) => {
+    const lvl = e?.level ?? level;
+    if (lvl === 'error' || lvl === 3) log.write('ui', e?.message ?? message, `(${e?.sourceId ?? sourceId}:${e?.lineNumber ?? line})`);
+  });
+  win.webContents.on('render-process-gone', (_e, d) => log.write('crash', 'интерфейс упал:', d?.reason || ''));
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:/.test(url)) shell.openExternal(url);
     return { action: 'deny' };
@@ -123,6 +130,7 @@ ipcMain.handle('ai:cancel', () => ai.cancel());
 ipcMain.handle('git:pull', async () => {
   const s = readSettings();
   const r = await pullAll([s.baseDir, s.libDir]);
+  if (!r.ok) log.write('git', r.message, '\n' + r.log);
   // Дата последнего удачного скачивания — показывается под кнопкой «Обновить базу».
   if (r.ok) {
     let saved = {};
@@ -133,13 +141,19 @@ ipcMain.handle('git:pull', async () => {
   }
   return r;
 });
-ipcMain.handle('git:push-analyses', async (_e, message) => pushAnalyses(readSettings().libDir, message));
+ipcMain.handle('git:push-analyses', async (_e, message) => {
+  const r = await pushAnalyses(readSettings().libDir, message);
+  if (!r.ok) log.write('git', r.message, '\n' + r.log);
+  return r;
+});
 ipcMain.handle('git:setup', async (_e, parentDir, branch) => {
   const r = await setupRepos(parentDir, branch || 'main');
   if (r.ok) writeSettings({ ...readSettings(), baseDir: r.baseDir, libDir: r.libDir, branch: branch || 'main' });
   return r;
 });
 ipcMain.handle('shell:open', (_e, p) => shell.openPath(p));
+ipcMain.handle('log:tail', () => ({ text: log.tail(), file: log.path() }));
+ipcMain.handle('log:open', () => shell.showItemInFolder(log.path()));
 
 // Обновление самой программы: установленная версия проверяет выпуски на GitHub,
 // скачивает новую в фоне и ставит её при перезапуске. При запуске из исходников не работает.
@@ -177,7 +191,25 @@ ipcMain.handle('update:check', async () => {
 });
 ipcMain.handle('update:install', () => updater && updater.quitAndInstall());
 
+// Одно окно: второй запуск показывает уже открытое, а не пишет в те же файлы вторым экземпляром.
+if (!process.env.DT_ALLOW_SECOND && !app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    const w = BrowserWindow.getAllWindows()[0];
+    if (w) {
+      if (w.isMinimized()) w.restore();
+      w.focus();
+    }
+  });
+}
+
+process.on('uncaughtException', (e) => log.write('error', e));
+process.on('unhandledRejection', (e) => log.write('error', 'необработанный отказ:', e));
+
 app.whenReady().then(() => {
+  log.init(path.join(app.getPath('userData'), 'logs'));
+  log.write('info', `запуск ${app.getVersion()}`);
   createWindow();
   updater = initUpdater();
   if (updater) setTimeout(() => updater.checkForUpdates().catch(() => {}), 4000);
