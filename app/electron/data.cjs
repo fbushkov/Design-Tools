@@ -280,7 +280,7 @@ function safeName(name) {
 
 // Шапка файла (frontmatter) построчно. Нужна, чтобы менять только нужные строки и не переписывать остальное.
 function splitHeader(raw) {
-  const m = raw.match(/^(﻿?---\r?\n)([\s\S]*?)(\r?\n---[ \t]*(?:\r?\n|$))/);
+  const m = raw.match(/^(\uFEFF?---\r?\n)([\s\S]*?)(\r?\n---[ \t]*(?:\r?\n|$))/);
   if (!m) return null;
   const eol = /\r\n/.test(m[1]) ? '\r\n' : '\n';
   return { open: m[1], lines: m[2].split(/\r?\n/), close: m[3], rest: raw.slice(m[0].length), eol };

@@ -192,6 +192,9 @@ ipcMain.handle('update:check', async () => {
 });
 ipcMain.handle('update:install', () => updater && updater.quitAndInstall());
 
+// Для тестов: своя папка данных программы (настройки, черновик, журнал), чтобы проверки не зависели друг от друга.
+if (process.env.DT_USER_DATA) app.setPath('userData', process.env.DT_USER_DATA);
+
 // Одно окно: второй запуск показывает уже открытое, а не пишет в те же файлы вторым экземпляром.
 if (!process.env.DT_ALLOW_SECOND && !app.requestSingleInstanceLock()) {
   app.quit();
