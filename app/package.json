@@ -17,7 +17,8 @@
     "test:match": "node tests/match.test.mjs",
     "lint": "eslint .",
     "test:golden": "vite build && node tests/golden.mjs",
-    "test:perf": "vite build && node tests/perf.mjs"
+    "test:perf": "vite build && node tests/perf.mjs",
+    "test:unit": "node --test \"tests/unit/*.test.mjs\""
   },
   "build": {
     "appId": "ru.bushkovstudio.designtools",

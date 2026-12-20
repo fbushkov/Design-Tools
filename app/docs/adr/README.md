@@ -7,8 +7,8 @@
 | № | Решение | Статус |
 |---|---|---|
 | [ADR-1](0001-ekran-razbora-po-shagam.md) | Экран разбора делится по шагам разбора | принято |
-| [ADR-2](0002-ruchnaya-pravka-fajla.md) | Что делать с ручной правкой текста разбора | предложено |
-| [ADR-3](0003-skrytaya-kopiya-sostoyaniya.md) | Вид скрытой копии состояния в файле разбора | предложено |
+| [ADR-2](0002-ruchnaya-pravka-fajla.md) | Ручная правка текста разбора: обнаружить и спросить | принято |
+| [ADR-3](0003-skrytaya-kopiya-sostoyaniya.md) | Скрытая копия состояния — открытый JSON, отпечаток-хеш | принято |
 | [ADR-4](0004-sredstva-proverki.md) | Средства проверки: Playwright, `node --test`, эталоны | принято |
 | [ADR-5](0005-sostoyanie-usereducer.md) | Состояние разбора — `useReducer` и два контекста | принято |
 

@@ -12,7 +12,7 @@
 // Пишет tests/fixtures/analyses/*.md. Повторный запуск даёт те же файлы байт в байт.
 import { build } from 'esbuild';
 import { execSync } from 'child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, appendFileSync, rmSync } from 'fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, appendFileSync, rmSync, existsSync } from 'fs';
 import { createRequire } from 'module';
 import os from 'os';
 import path from 'path';
@@ -29,11 +29,28 @@ async function loadVersion(tag, tmp) {
   execSync(`git archive ${tag} app/src | tar -x -C "${dir}"`, { cwd: repo, shell: '/bin/bash' });
   const file = path.join(dir, 'app/src/components/Analysis.jsx');
   const src = readFileSync(file, 'utf8');
-  const extra = ['toMarkdown as __toMarkdown', 'EMPTY as __EMPTY'];
-  if (/^function planFromAI/m.test(src)) extra.push('planFromAI as __planFromAI');
-  if (/^function aiIntake/m.test(src)) extra.push('aiIntake as __aiIntake');
-  appendFileSync(file, `\nexport { ${extra.join(', ')} };\n`);
-  writeFileSync(path.join(dir, 'entry.mjs'), "export * from './app/src/components/Analysis.jsx';\nexport * as lib from './app/src/lib/base.js';\n");
+  if (existsSync(path.join(dir, 'app/src/lib/analysis/serialize.js'))) {
+    // С 0.6 логика записи — в src/lib/analysis, экран её только вызывает.
+    const a = './app/src/lib/analysis/';
+    writeFileSync(
+      path.join(dir, 'entry.mjs'),
+      [
+        `export { toMarkdown as __toMarkdown } from '${a}serialize.js';`,
+        `export { EMPTY as __EMPTY } from '${a}model.js';`,
+        `export { sigOf } from '${a}sig.js';`,
+        `export { planFromBase, planFromAI as __planFromAI } from '${a}plan.js';`,
+        `export { aiIntake as __aiIntake } from '${a}derive.js';`,
+        "export * as lib from './app/src/lib/base.js';",
+        '',
+      ].join('\n')
+    );
+  } else {
+    const extra = ['toMarkdown as __toMarkdown', 'EMPTY as __EMPTY'];
+    if (/^function planFromAI/m.test(src)) extra.push('planFromAI as __planFromAI');
+    if (/^function aiIntake/m.test(src)) extra.push('aiIntake as __aiIntake');
+    appendFileSync(file, `\nexport { ${extra.join(', ')} };\n`);
+    writeFileSync(path.join(dir, 'entry.mjs'), "export * from './app/src/components/Analysis.jsx';\nexport * as lib from './app/src/lib/base.js';\n");
+  }
   await build({
     entryPoints: [path.join(dir, 'entry.mjs')],
     bundle: true,

@@ -18,13 +18,20 @@ jobs:
       run:
         working-directory: app
     steps:
+      # Полная история с метками: модульные тесты берут снимок базы на метке выпуска (tests/fixtures/base.mjs).
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: app/package-lock.json
       - run: npm ci
+      - name: Линтер (правила хуков React)
+        run: npm run lint
+      - name: Модульные тесты логики разбора
+        run: npm run test:unit
       - name: Проверка отправки и обновления через git
         run: npm run test:git
       # Карточки базы лежат в этом же репозитории (папка выше app): проверяем ссылки на книги и подбор проблем.

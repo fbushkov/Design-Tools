@@ -36,50 +36,14 @@ import {
 import { useApp } from '../state.jsx';
 import Markdown from './Markdown.jsx';
 import { Panel, Segmented, Meter, Hotkey, KindIcon, EmptyState, Help, FieldLabel } from './ui.jsx';
-import { sections, sectionStarting, tableRows, listItems, firstParagraph, scoreProblems, rankApproaches, citesIn, slug, stems } from '../lib/base.js';
+import { sections, sectionStarting, firstParagraph, scoreProblems, rankApproaches, citesIn, slug } from '../lib/base.js';
+import { EMPTY, makeDraft } from '../lib/analysis/model.js';
+import { sigOf, isDirty } from '../lib/analysis/sig.js';
+import { uid, planFromBase, planDiff, applyPlanDiff, planTouched, planFromAI } from '../lib/analysis/plan.js';
+import { isExtraQuestion, isAiSituation, intakeQuestions, queryOf, diagQuestions, withAiMatch, goalGroups, aiContext } from '../lib/analysis/derive.js';
+import { toMarkdown } from '../lib/analysis/serialize.js';
 
-const EMPTY = {
-  title: '',
-  situation: '',
-  mode: 'quick',
-  scale: '',
-  model: [],
-  offer: '',
-  market: '',
-  maturity: {},
-  trajectory: '',
-  intake: {},
-  categories: [],
-  problems: [],
-  questions: [],
-  approach: '',
-  plan: null,
-  real: true,
-  file: '',
-  outcome: '',
-  savedAt: '',
-  goals: {}, // отмеченные критерии «как понять, что стало лучше»: { 'проблема#номер': true }
-  planStash: {}, // регламенты по другим подходам: при смене подхода правки не теряются
-  aiMatch: null, // подбор проблем по смыслу через ИИ: { matches: [{ id, reason }], model, query }
-  savedSig: '', // отпечаток содержимого на момент последнего сохранения в библиотеку
-};
 
-// Черновик всегда собирается одинаково, чтобы отпечатки совпадали.
-export const makeDraft = (obj) => {
-  const d = { ...EMPTY, ...obj };
-  // В старых разборах модель — одна строка; теперь можно выбрать несколько.
-  if (!Array.isArray(d.model)) d.model = d.model ? [d.model] : [];
-  return d;
-};
-// Отпечаток содержимого разбора без служебных полей.
-// Пустой список отмеченных критериев в отпечаток не входит: так разборы прежних версий не выглядят изменёнными.
-export const sigOf = (f) => {
-  const { goals, aiMatch, ...rest } = f;
-  return JSON.stringify({ ...rest, savedAt: '', savedSig: '', file: '', ...(goals && Object.keys(goals).length ? { goals } : {}), ...(aiMatch ? { aiMatch } : {}) });
-};
-export const hasContent = (f) => !!(f.situation || '').trim();
-// Есть ли в черновике работа, которой нет в файле библиотеки.
-export const isDirty = (f) => hasContent(f) && sigOf(f) !== f.savedSig;
 export function readDraft() {
   try {
     return makeDraft(JSON.parse(localStorage.getItem('dt-draft') || '{}'));
@@ -164,45 +128,19 @@ export default function Analysis() {
 
   // Вопросы И1–И6 из раздела «Если в ситуации есть ИИ» показываются, когда ситуация про ИИ или на них уже есть ответы.
   const aiSituation = useMemo(
-    () =>
-      stems([f.title, f.situation, ...Object.values(f.intake)].join(' ')).has('нейро') ||
-      [...f.categories, ...(f.problems || [])].some((c) => AI_CATEGORIES.includes(c)) ||
-      Object.keys(f.intake).some((k) => /^И/.test(k) && (f.intake[k] || '').trim()),
+    () => isAiSituation({ title: f.title, situation: f.situation, intake: f.intake, categories: f.categories, problems: f.problems }),
     [f.title, f.situation, f.intake, f.categories, f.problems]
   );
-  const intakeQs = useMemo(
-    () => [...tableRows(base.intake).map((r) => ({ n: r[0], q: r[1], why: r[2] })), ...(aiSituation ? aiIntake(base.intake) : [])],
-    [base, aiSituation]
-  );
+  const intakeQs = useMemo(() => intakeQuestions(base.intake, aiSituation), [base, aiSituation]);
   const required = intakeQs.filter((x) => f.mode === 'full' || !isExtraQuestion(x.n));
   const unanswered = required.filter((x) => !(f.intake[x.n] || '').trim());
-  const query = [f.title, f.situation, ...Object.values(f.intake)].join(' ');
+  const query = queryOf(f);
   const ranked = useMemo(() => scoreProblems(base.problems, query, f.categories), [base, query, f.categories]);
-  // Проблемы, подобранные ИИ по смыслу, идут первыми в его порядке, остальные — по словам.
-  const rankedView = useMemo(() => {
-    const m = f.aiMatch?.matches || [];
-    if (!m.length) return ranked;
-    const picked = m.map((x) => ({ ...ranked.find((r) => r.problem.id === x.id), ai: x.reason || 'подобрано по смыслу' })).filter((x) => x.problem);
-    const ids = new Set(picked.map((x) => x.problem.id));
-    return [...picked, ...ranked.filter((r) => !ids.has(r.problem.id))];
-  }, [ranked, f.aiMatch]);
+  const rankedView = useMemo(() => withAiMatch(ranked, f.aiMatch), [ranked, f.aiMatch]);
   const selected = f.problems.map((id) => byId.get(id)).filter(Boolean);
   const recs = useMemo(() => rankApproaches(base, selected, query, f.maturity, { offer: f.offer }), [base, selected, query, f.maturity, f.offer]);
   const approach = byId.get(f.approach);
-  const questions = useMemo(
-    () =>
-      selected.flatMap((p) =>
-        tableRows(sectionStarting(sections(p.body), 'Вопросы для диагностики')).map((r, i) => ({
-          key: `${p.id}#${i}`,
-          problem: p,
-          q: r[0],
-          who: r[1] || '',
-          hyp: r[2] || '',
-          src: (r[3] || '').replace(/\s*\(вопрос выведен [^)]*\)/g, ''),
-        }))
-      ),
-    [selected]
-  );
+  const questions = useMemo(() => diagQuestions(selected), [selected]);
   // Регламент хранится в самом разборе и редактируется; из базы собирается при выборе подхода.
   // При смене подхода прежний регламент откладывается и возвращается, если подход выбрать снова.
   useEffect(() => {
@@ -422,14 +360,6 @@ export default function Analysis() {
 
 /* ---------- Шаг 1 ---------- */
 
-const AI_CATEGORIES = ['ai-no-effect', 'ai-data-ungoverned', 'ai-trust-gap'];
-// Вопрос нужен только в полном режиме: постоянные с пятого и все вопросы для ИИ.
-const isExtraQuestion = (n) => !/^\d+$/.test(String(n)) || Number(n) > 4;
-// «- **И1. Вопрос.** Зачем» из раздела «Если в ситуации есть ИИ».
-function aiIntake(md) {
-  const part = (md || '').split(/^## Если в ситуации есть ИИ/m)[1]?.split(/^## /m)[0] || '';
-  return [...part.matchAll(/^- \*\*(И\d+)\.\s*(.+?)\*\*\s*(.*)$/gm)].map((m) => ({ n: m[1], q: m[2].trim(), why: m[3].trim() }));
-}
 
 function StepSituation({ f, set, toggle, taxonomy, intakeQs, required, unanswered }) {
   return (
@@ -960,138 +890,8 @@ function StepRecs({ f, set, recs, byId, citeIndex, onChosen }) {
 
 /* ---------- Шаг 4: регламент ---------- */
 
-const uid = () => Math.random().toString(36).slice(2, 9);
 
-// Адресаты вопросов сводятся в несколько групп, чтобы регламент оставался читаемым.
-const WHO_GROUPS = [
-  { title: 'Данные и документы', re: /данн|запис|журнал|график|документ|подшивк|истори|аналитик|отчёт|отчет|выгрузк|метрик/i },
-  { title: 'Клиенты', re: /клиент|покупател|пользовател/i },
-  { title: 'Сотрудники и команды', re: /сотрудник|команд|исполнит|участник|групп|мастер|оператор|инженер|работник|анонимно|старожил|функци|маркетинг|сервис|служб|проектиру/i },
-  { title: 'Руководители среднего звена', re: /руководител[а-я]* (участк|отдел|команд|процесс|пилот|внедрен|разработ)|зам|мидл|среднего звена|продакт/i },
-  { title: 'Собственник и первые лица', re: /собственник|основател|директор|первое лицо|руководств|руководител/i },
-];
-// Порядок в регламенте: от тех, кто заказал изменения, к данным.
-const WHO_ORDER = ['Собственник и первые лица', 'Руководители среднего звена', 'Сотрудники и команды', 'Клиенты', 'Данные и документы', 'Прочее'];
-const whoGroup = (who) => (WHO_GROUPS.find((g) => g.re.test(who || '')) || { title: 'Прочее' }).title;
 
-const INTAKE_TITLE = 'Уточнить у заказчика';
-const diagTitle = (g) => `Диагностика: ${g.toLowerCase()}`;
-const qText = (q) => `${q.q}${q.who ? ` — _${q.who}_` : ''}${q.src ? ` (${q.src})` : ''}`;
-// Пункт регламента. src — откуда он взят («q:<вопрос>» или «intake:<номер>»), чтобы регламент можно было дополнять без потери правок.
-const mkItem = (x) => (typeof x === 'string' ? { id: uid(), text: x, done: false } : { id: uid(), text: x.text, done: false, src: x.src });
-const mkStep = (title, hint, card, items, extra = {}) => ({ id: uid(), title, hint, card, note: '', items: items.map(mkItem), ...extra });
-
-// Черновик регламента из карточек базы: подход + выбранные проблемы + отмеченные вопросы.
-export function planFromBase(approach, selected, questions, checked, unanswered) {
-  const s = sections(approach.body);
-  const steps = [];
-  if (unanswered.length) steps.push(mkStep(INTAKE_TITLE, 'Вопросы уточнения без ответа', approach.id, unanswered.map((x) => ({ text: x.q, src: `intake:${x.n}` })), { group: 'intake' }));
-  const qs = questions.filter((q) => checked.includes(q.key));
-  const useQs = qs.length ? qs : questions.slice(0, 6);
-  const byGroup = {};
-  for (const q of useQs) (byGroup[whoGroup(q.who)] ||= []).push(q);
-  for (const g of WHO_ORDER)
-    if (byGroup[g])
-      steps.push(mkStep(diagTitle(g), 'Вопросы и проверяемые гипотезы', byGroup[g][0].problem.id, byGroup[g].map((q) => ({ text: qText(q), src: `q:${q.key}` })), { group: g }));
-  const tools = listItems(s['Инструменты'] || '').filter((t) => !/шаблона пока нет/i.test(t));
-  const useEssence = tools.length < 2;
-  const apply = useEssence ? [...tools, ...(s['Суть'] || '').split(/\n\s*\n/).map((x) => x.trim()).filter((x) => x && !x.startsWith('|'))] : tools;
-  steps.push(
-    mkStep(
-      `Применить: ${approach.data.title.split(' — ')[0]}`,
-      useEssence ? 'Инструменты в карточке ещё не описаны — шаги собраны из раздела «Суть», уточните их' : 'Инструменты подхода',
-      approach.id,
-      apply
-    )
-  );
-  const risks = listItems(s['Где ломается']);
-  if (risks.length) steps.push(mkStep('Проверить риски', 'Где подход ломается', approach.id, risks));
-  return { approach: approach.id, source: 'base', summary: '', steps };
-}
-
-// Чем регламент отстал от разбора: add — отмеченные вопросы и уточнения, которых в нём нет;
-// drop — невыполненные пункты, чьи вопросы сняты или на которые уже есть ответ.
-export function planDiff(plan, questions, checked, unanswered) {
-  if (!plan || plan.source === 'ai') return { add: [], drop: [] };
-  const items = plan.steps.flatMap((st) => st.items);
-  const have = new Set(items.map((i) => i.src).filter(Boolean));
-  const texts = new Set(items.map((i) => i.text));
-  const skipped = new Set(plan.skipped || []);
-  const expected = [
-    ...unanswered.map((x) => ({ src: `intake:${x.n}`, text: x.q, group: 'intake' })),
-    ...(checked.length ? questions.filter((q) => checked.includes(q.key)).map((q) => ({ src: `q:${q.key}`, text: qText(q), group: whoGroup(q.who), card: q.problem.id })) : []),
-  ];
-  const want = new Set(expected.map((e) => e.src));
-  return {
-    add: expected.filter((e) => !have.has(e.src) && !texts.has(e.text) && !skipped.has(e.src)),
-    drop: items.filter((i) => i.src && !i.done && !want.has(i.src) && !skipped.has(i.src) && (i.src.startsWith('intake:') || checked.length > 0)),
-  };
-}
-
-// Дополнить регламент по разнице: новые пункты встают в свои шаги, лишние невыполненные уходят. Остальное не трогается.
-export function applyPlanDiff(plan, { add, drop }, approachId) {
-  const gone = new Set(drop.map((i) => i.id));
-  let steps = plan.steps.map((st) => ({ ...st, items: st.items.filter((i) => !gone.has(i.id)) }));
-  // Шаг, собранный из базы и оставшийся пустым без заметки, не нужен.
-  steps = steps.filter((st, i) => st.items.length || st.note || !plan.steps[i].items.length || !(st.group || st.title === INTAKE_TITLE || st.title.startsWith('Диагностика:')));
-  for (const e of add) {
-    const title = e.group === 'intake' ? INTAKE_TITLE : diagTitle(e.group);
-    let st = steps.find((x) => x.group === e.group || x.title === title);
-    if (!st) {
-      st = mkStep(title, e.group === 'intake' ? 'Вопросы уточнения без ответа' : 'Вопросы и проверяемые гипотезы', e.card || approachId, [], { group: e.group });
-      if (e.group === 'intake') steps.unshift(st);
-      else {
-        // После шагов уточнения и диагностики, в принятом порядке адресатов.
-        const rank = (x) => (x.group === 'intake' || x.title === INTAKE_TITLE ? -1 : x.group || x.title.startsWith('Диагностика:') ? WHO_ORDER.indexOf(x.group || 'Прочее') : 99);
-        let at = 0;
-        steps.forEach((x, i) => {
-          if (rank(x) <= WHO_ORDER.indexOf(e.group)) at = i + 1;
-        });
-        steps.splice(at, 0, st);
-      }
-    }
-    st.items = [...st.items, mkItem(e)];
-  }
-  return { ...plan, steps };
-}
-
-// Есть ли в регламенте ручная работа: отметки, заметки, свои или изменённые пункты, черновик ИИ.
-export function planTouched(plan) {
-  return plan.source === 'ai' || plan.edited || plan.steps.some((st) => st.note || st.items.some((i) => i.done));
-}
-
-function planFromAI(approach, data, model) {
-  const mk = (title, hint, texts) => ({ id: uid(), title, hint, card: approach.id, note: '', items: texts.map((text) => ({ id: uid(), text, done: false })) });
-  const steps = [];
-  if (data.questions_to_client?.length) steps.push(mk('Уточнить у заказчика', 'Предложено ИИ', data.questions_to_client));
-  for (const st of data.steps || []) steps.push(mk(st.title, st.why, st.items || []));
-  if (data.risks?.length) steps.push(mk('Риски', 'Предложено ИИ', data.risks));
-  return { approach: approach.id, source: 'ai', model, summary: data.summary || '', steps };
-}
-
-// Контекст для модели: только то, что есть в базе и в разборе.
-function aiContext(f, { approach, selected, questions, intakeQs, contextRu }) {
-  return {
-    situation: f.situation,
-    scale: f.scale,
-    model: [].concat(f.model || []).join(', '),
-    offer: f.offer,
-    market: f.market,
-    maturity: Object.entries(f.maturity)
-      .filter(([, v]) => v)
-      .map(([k, v]) => `${k} ${v}`)
-      .join(', '),
-    trajectory: f.trajectory === 'aging' ? 'стареет' : f.trajectory === 'growing' ? 'растёт' : '',
-    intake: intakeQs.map((x) => `${x.q}: ${f.intake[x.n] || 'нет ответа'}`).join('\n'),
-    approach: `# ${approach.data.title}\n\n${approach.body}`,
-    problems: selected.map((p) => `# ${p.data.title}\n\n${p.body}`),
-    questions: questions
-      .filter((q) => f.questions.includes(q.key))
-      .map((q) => `- ${q.q} (${q.who})`)
-      .join('\n'),
-    contextRu: f.market === 'ru' ? contextRu : '',
-  };
-}
 
 // Строка пункта: отметка, текст с правкой по щелчку, удаление.
 function PlanItem({ item, card, onChange, onDelete }) {
@@ -1470,11 +1270,6 @@ function StepPlan({ f, set, approach, plan, total, done, rebuild, diff, aiContex
 }
 
 // Критерии «как понять, что стало лучше» из карточек выбранных проблем: [{ p, items: [{ key, text }] }].
-function goalGroups(selected) {
-  return selected
-    .map((p) => ({ p, items: listItems(sectionStarting(sections(p.body), 'Как понять') || '').map((text, i) => ({ key: `${p.id}#${i}`, text })) }))
-    .filter((g) => g.items.length);
-}
 
 function PlanGoals({ f, set }) {
   const { byId } = useApp();
@@ -1668,67 +1463,3 @@ function Summary({ f, set, toggle, taxonomy, selected, approach, planTotal, plan
 /* ---------- Экспорт ---------- */
 
 // Состояние разбора прячется в комментарий в конце файла, чтобы разбор можно было продолжить.
-export const STATE_RE = /<!-- dt-state:([A-Za-z0-9+/=]+) -->/;
-const encodeState = (f) => btoa(unescape(encodeURIComponent(JSON.stringify({ ...f, savedAt: '' }))));
-export const decodeState = (s) => JSON.parse(decodeURIComponent(escape(atob(s))));
-
-function toMarkdown(f, { selected, questions, approach, intakeQs }, { forClient } = {}) {
-  const date = new Date().toISOString().slice(0, 10);
-  const cats = [...new Set(selected.flatMap((p) => [].concat(p.data.category || [])).concat(f.categories))];
-  const out = [];
-  if (!forClient) {
-    out.push(
-      '---',
-      `date: ${date}`,
-      `mode: ${f.mode}`,
-      `scale: ${f.scale || ''}`,
-      `model: [${[].concat(f.model || []).join(', ')}]`,
-      `offer: ${f.offer || ''}`,
-      `market: ${f.market || ''}`,
-      `maturity: { ${Object.entries(f.maturity)
-        .filter(([, v]) => v)
-        .map(([k, v]) => `${k}: ${v}`)
-        .join(', ')} }`,
-      `trajectory: ${f.trajectory || ''}`,
-      `categories: [${cats.join(', ')}]`,
-      `problems: [${f.problems.join(', ')}]`,
-      `approach: ${f.approach || ''}`,
-      `real: ${f.real === false ? 'false' : 'true'}`,
-      `outcome: ${f.outcome ? JSON.stringify(f.outcome) : ''}`,
-      'case:',
-      'tool: design-tools-app',
-      '---',
-      ''
-    );
-  }
-  out.push(`# ${f.title || 'Разбор'}`, '', '## Ситуация', '', f.situation, '', '## Уточнение', '');
-  for (const x of intakeQs) out.push(`${x.n}. **${x.q}** ${f.intake[x.n] ? f.intake[x.n] : '_нет ответа_'}`);
-  out.push('', '## Проблемы', '');
-  for (const p of selected) out.push(`- ${forClient ? '' : `\`${p.id}\` — `}${p.data.title}`);
-  out.push('', '## Вопросы для диагностики', '');
-  for (const q of questions.filter((q) => f.questions.includes(q.key))) out.push(`- ${q.q} — ${q.who}. ${q.src ? `(${q.src})` : ''}`);
-  if (approach && f.plan) {
-    out.push('', '## Выбранный путь', '', `${forClient ? '' : `\`${approach.id}\` — `}${approach.data.title}`);
-    if (f.plan.summary) out.push('', f.plan.summary);
-    out.push('', `## Регламент${f.plan.source === 'ai' && !forClient ? ` (черновик ИИ: ${f.plan.model || ''})` : ''}`, '');
-    f.plan.steps.forEach((st, i) => {
-      out.push(`### Шаг ${i + 1}. ${st.title}`, '');
-      st.items.forEach((it) => out.push(`- [${it.done ? 'x' : ' '}] ${it.text}`));
-      if (st.note) out.push('', `Заметка: ${st.note}`);
-      out.push('');
-    });
-  }
-  const goals = goalGroups(selected);
-  if (approach && goals.length) {
-    out.push('## Как понять, что стало лучше', '');
-    for (const g of goals) {
-      out.push(`**${g.p.data.title.split(' — ')[0]}**`, '');
-      g.items.forEach((x) => out.push(`- [${f.goals?.[x.key] ? 'x' : ' '}] ${x.text}`));
-      out.push('');
-    }
-  }
-  // Итог в файле живёт только в шапке (его правят в «Моих разборах»); в текст он идёт лишь в копию для клиента.
-  if (f.outcome && forClient) out.push('## Итог', '', f.outcome, '');
-  if (!forClient) out.push(`<!-- dt-state:${encodeState(f)} -->`, '');
-  return out.join('\n');
-}
