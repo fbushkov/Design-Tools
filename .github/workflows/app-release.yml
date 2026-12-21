@@ -1,6 +1,8 @@
 # Сборка установщика Design Tools для Windows и выпуск на GitHub.
 # Запуск: метка вида v0.3.1 (git tag v0.3.1 && git push origin v0.3.1)
 # или вручную во вкладке Actions. Установленные программы подхватят выпуск сами.
+# Версия с дефисом (0.6.0-beta.1) публикуется как предварительный выпуск: его получают только
+# установленные беты (у electron-updater allowPrerelease включён, если своя версия — бета).
 name: Выпуск приложения
 
 on:
@@ -49,11 +51,14 @@ jobs:
           V="$(node -p "require('./package.json').version")"
           TAG="v$V"
           echo "TAG=$TAG" >> "$GITHUB_ENV"
+          # Версия с дефисом (0.6.0-beta.1) — предварительный выпуск: установленные обычные версии его не видят.
+          PRE=""; case "$V" in *-*) PRE="--prerelease";; esac
+          echo "PRE=$PRE" >> "$GITHUB_ENV"
           if ! git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null; then
             git tag "$TAG" && git push origin "$TAG"
           fi
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --draft --title "$V" --notes "Design Tools $V"
+            gh release create "$TAG" --draft $PRE --title "$V" --notes "Design Tools $V"
           fi
       - run: npm run release
         env:
@@ -64,5 +69,10 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release view "$TAG" --json assets --jq '.assets[].name'
-          gh release view "$TAG" --json assets --jq '.assets[].name' | grep -qx latest.yml
-          gh release edit "$TAG" --draft=false --latest
+          # Файл автообновления: latest.yml (у беты electron-builder может назвать его beta.yml — бета-программа ищет оба).
+          gh release view "$TAG" --json assets --jq '.assets[].name' | grep -qxE 'latest\.yml|beta\.yml'
+          if [ -n "$PRE" ]; then
+            gh release edit "$TAG" --draft=false --prerelease --latest=false
+          else
+            gh release edit "$TAG" --draft=false --latest
+          fi
