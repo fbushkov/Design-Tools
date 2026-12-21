@@ -39,6 +39,8 @@ jobs:
         run: npm run test:match
       - name: Тест-фиксатор
         run: npx vite build && xvfb-run -a node tests/golden.mjs
+      - name: Черновик не теряется
+        run: xvfb-run -a node tests/draft.mjs
       - name: Снимок при сбое фиксатора
         if: failure()
         uses: actions/upload-artifact@v4

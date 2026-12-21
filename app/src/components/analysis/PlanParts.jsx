@@ -1,10 +1,13 @@
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { Button, Checkbox, Input, Textarea, Tooltip } from '@heroui/react';
 import { Plus, Pencil, Trash2 } from 'lucide-react';
 import Markdown from '../Markdown.jsx';
 
 // Строка пункта: отметка, текст с правкой по щелчку, удаление.
-export function PlanItem({ item, card, onChange, onDelete }) {
+// Перерисовывается, только если изменились сам пункт или карточка. onChange и onDelete
+// не сравниваются: они меняют регламент через функцию от текущего состояния (updatePlan)
+// и зависят только от id шага и пункта, а пункт с другим id — это другой ключ списка.
+export const PlanItem = memo(function PlanItem({ item, card, onChange, onDelete }) {
   const [edit, setEdit] = useState(false);
   const [text, setText] = useState(item.text);
   useEffect(() => setText(item.text), [item.text]);
@@ -52,7 +55,7 @@ export function PlanItem({ item, card, onChange, onDelete }) {
       )}
     </li>
   );
-}
+}, (a, b) => a.item === b.item && a.card === b.card);
 
 export function IconButtonSm({ label, icon: I, onPress }) {
   return (

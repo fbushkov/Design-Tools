@@ -209,7 +209,7 @@ const SYNONYMS = [
   [/долго выход\S*|выходят за \d+ месяц\S*|time.to.market|медленн\S* запуск\S*/gi, 'медленный поток очередь передачи'],
 ];
 
-export function stems(text) {
+function stemsUncached(text) {
   text = (text || '').replace(/процент\S*/gi, ' ');
   for (const [re, canon] of SYNONYMS) text = text.replace(re, (m) => m + ' ' + canon);
   return new Set(
@@ -225,14 +225,35 @@ export function stems(text) {
   );
 }
 
+// Подбор проблем и подходов берёт основы одного и того же текста ситуации; последний результат хранится.
+// Множество не изменяется вызывающими, поэтому его можно отдавать повторно.
+let lastStems = { text: null, set: null };
+export function stems(text) {
+  if (text !== lastStems.text) lastStems = { text, set: stemsUncached(text) };
+  return lastStems.set;
+}
+
+// Основы слов карточек зависят только от самих карточек, а запрос меняется на каждое нажатие клавиши.
+// Поэтому они считаются один раз на загруженную базу: ключ — сам список карточек (после «Обновить базу» он новый).
+const problemDocs = new WeakMap();
+function problemIndex(problems) {
+  let ix = problemDocs.get(problems);
+  if (!ix) {
+    const docs = problems.map((p) => {
+      const s = sections(p.body);
+      const text = [p.data.title, s['Как выглядит'], (p.data.tags || []).join(' '), s['Почему так происходит']?.slice(0, 1500)].join(' ');
+      return { p, st: stems(text), title: stems([p.data.title, (p.data.tags || []).join(' ')].join(' ')) };
+    });
+    const df = new Map();
+    for (const d of docs) for (const w of d.st) df.set(w, (df.get(w) || 0) + 1);
+    ix = { docs, df };
+    problemDocs.set(problems, ix);
+  }
+  return ix;
+}
+
 export function scoreProblems(problems, query, chosenCategories = []) {
-  const docs = problems.map((p) => {
-    const s = sections(p.body);
-    const text = [p.data.title, s['Как выглядит'], (p.data.tags || []).join(' '), s['Почему так происходит']?.slice(0, 1500)].join(' ');
-    return { p, st: stems(text), title: stems([p.data.title, (p.data.tags || []).join(' ')].join(' ')) };
-  });
-  const df = new Map();
-  for (const d of docs) for (const w of d.st) df.set(w, (df.get(w) || 0) + 1);
+  const { docs, df } = problemIndex(problems);
   const q = stems(query);
   return docs
     .map(({ p, st, title }) => {
@@ -270,6 +291,17 @@ export function stageFit(approach, level) {
   return null;
 }
 
+// Основы слов подхода (название, теги, «Когда работает») — один раз на карточку.
+const approachDocs = new WeakMap();
+function approachStems(a) {
+  let st = approachDocs.get(a);
+  if (!st) {
+    st = stems([a.data.title, (a.data.tags || []).join(' '), sections(a.body)['Когда работает']].join(' '));
+    approachDocs.set(a, st);
+  }
+  return st;
+}
+
 export function rankApproaches(base, selectedProblems, query, maturity, ctx = {}) {
   const byId = new Map(base.approaches.map((a) => [a.id, a]));
   const counts = new Map();
@@ -285,7 +317,7 @@ export function rankApproaches(base, selectedProblems, query, maturity, ctx = {}
     .map(([id, c]) => {
       const a = byId.get(id);
       if (!a) return null;
-      const st = stems([a.data.title, (a.data.tags || []).join(' '), sections(a.body)['Когда работает']].join(' '));
+      const st = approachStems(a);
       let text = 0;
       for (const w of q) if (st.has(w)) text += 1;
       const fit = maturityFit(a, maturity);

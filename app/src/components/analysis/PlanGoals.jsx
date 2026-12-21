@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { Checkbox, Chip, Accordion, AccordionItem } from '@heroui/react';
 import { Gauge, Target, ChevronDown, ChevronRight } from 'lucide-react';
 import { useApp } from '../../state.jsx';
@@ -7,11 +7,11 @@ import { Panel, KindIcon } from '../ui.jsx';
 import { sections, sectionStarting } from '../../lib/base.js';
 import { goalGroups } from '../../lib/analysis/derive.js';
 
-export function PlanGoals({ f, set }) {
+export const PlanGoals = memo(function PlanGoals({ problems, goals: goalsField, set }) {
   const { byId } = useApp();
-  const selected = f.problems.map((id) => byId.get(id)).filter(Boolean);
-  const groups = goalGroups(selected);
-  const goals = f.goals || {};
+  const selected = useMemo(() => problems.map((id) => byId.get(id)).filter(Boolean), [problems, byId]);
+  const groups = useMemo(() => goalGroups(selected), [selected]);
+  const goals = goalsField || {};
   const total = groups.reduce((n, g) => n + g.items.length, 0);
   const met = groups.reduce((n, g) => n + g.items.filter((x) => goals[x.key]).length, 0);
   // Если критериев много, раскрыта только первая проблема.
@@ -89,6 +89,6 @@ export function PlanGoals({ f, set }) {
       )}
     </>
   );
-}
+});
 
 /* ---------- Сводка справа ---------- */

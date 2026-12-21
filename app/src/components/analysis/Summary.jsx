@@ -1,10 +1,17 @@
+import { memo } from 'react';
 import { Chip, Progress } from '@heroui/react';
 import { TrendingUp, TrendingDown, X } from 'lucide-react';
 import { useApp } from '../../state.jsx';
 import { KindIcon } from '../ui.jsx';
 import { typeName } from './labels.js';
 
-export function Summary({ f, set, toggle, taxonomy, selected, approach, planTotal, planDone, unanswered, setTab }) {
+// Сводка читает из разбора только эти поля. Если сводке понадобится ещё одно поле, его нужно добавить сюда,
+// иначе она не обновится при его изменении (план 0.6, этап 4: при вводе названия сводка не перерисовывается).
+const SUMMARY_FIELDS = ['situation', 'trajectory', 'maturity', 'questions', 'scale', 'model', 'offer', 'market'];
+const SUMMARY_PROPS = ['set', 'toggle', 'taxonomy', 'selected', 'approach', 'planTotal', 'planDone', 'unanswered', 'setTab'];
+const sameSummary = (a, b) => SUMMARY_FIELDS.every((k) => a.f[k] === b.f[k]) && SUMMARY_PROPS.every((k) => a[k] === b[k]);
+
+export const Summary = memo(function Summary({ f, set, toggle, taxonomy, selected, approach, planTotal, planDone, unanswered, setTab }) {
   const { openCard } = useApp();
   const ctx = ['scale', 'model', 'offer', 'market'].flatMap((k) => [].concat(f[k] || []));
   return (
@@ -105,7 +112,7 @@ export function Summary({ f, set, toggle, taxonomy, selected, approach, planTota
       </div>
     </aside>
   );
-}
+}, sameSummary);
 
 /* ---------- Экспорт ---------- */
 

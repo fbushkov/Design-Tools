@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Button, addToast, Tooltip, Switch } from '@heroui/react';
 import { ArrowRight, ArrowLeft, Save, Plus, Copy, Check, FlaskConical, PanelRightClose, PanelRightOpen } from 'lucide-react';
 import { useApp } from '../../state.jsx';
@@ -21,6 +21,12 @@ const loadDraft = readDraft;
 
 // Экран разбора: состояние (редьюсер), производные данные, шапка, вкладки шагов и сводка.
 // Шаги и сводка — в соседних файлах этой папки, логика без интерфейса — в src/lib/analysis.
+function writeDraft(f) {
+  try {
+    localStorage.setItem('dt-draft', JSON.stringify(f));
+  } catch (e) {}
+}
+
 export default function AnalysisScreen() {
   const { base, taxonomy, byId, citeIndex, reload, ask } = useApp();
   // Все изменения разбора идут через действия редьюсера (src/lib/analysis/reducer.js, ADR-5).
@@ -42,28 +48,28 @@ export default function AnalysisScreen() {
       } catch (e) {}
       return !v;
     });
-  useEffect(() => {
-    try {
-      localStorage.setItem('dt-draft', JSON.stringify(f));
-    } catch (e) {}
-  }, [f]);
   // Обёртки над dispatch не меняются между перерисовками.
   const set = useCallback((k, v) => dispatch({ type: 'field', k, v }), []);
   const toggle = useCallback((k, v) => dispatch({ type: 'toggle', k, v }), []);
   const updatePlan = useCallback((fn) => dispatch({ type: 'plan', fn }), []);
 
   // Вопросы И1–И6 из раздела «Если в ситуации есть ИИ» показываются, когда ситуация про ИИ или на них уже есть ответы.
+  // Считается по отложенной копии разбора: проверка разбирает весь текст и не должна задерживать ввод.
+  const deferredF = useDeferredValue(f);
   const aiSituation = useMemo(
-    () => isAiSituation({ title: f.title, situation: f.situation, intake: f.intake, categories: f.categories, problems: f.problems }),
-    [f.title, f.situation, f.intake, f.categories, f.problems]
+    () => isAiSituation({ title: deferredF.title, situation: deferredF.situation, intake: deferredF.intake, categories: deferredF.categories, problems: deferredF.problems }),
+    [deferredF.title, deferredF.situation, deferredF.intake, deferredF.categories, deferredF.problems]
   );
   const intakeQs = useMemo(() => intakeQuestions(base.intake, aiSituation), [base, aiSituation]);
-  const required = intakeQs.filter((x) => f.mode === 'full' || !isExtraQuestion(x.n));
-  const unanswered = required.filter((x) => !(f.intake[x.n] || '').trim());
-  const query = queryOf(f);
+  const required = useMemo(() => intakeQs.filter((x) => f.mode === 'full' || !isExtraQuestion(x.n)), [intakeQs, f.mode]);
+  const unanswered = useMemo(() => required.filter((x) => !(f.intake[x.n] || '').trim()), [required, f.intake]);
+  // Подбор по всей базе зависит от текста ситуации. Он пересчитывается в отложенной перерисовке,
+  // которую React прерывает следующей клавишей, поэтому не задерживает ввод (план 0.6, этап 4).
+  const query = useDeferredValue(queryOf(f));
   const ranked = useMemo(() => scoreProblems(base.problems, query, f.categories), [base, query, f.categories]);
   const rankedView = useMemo(() => withAiMatch(ranked, f.aiMatch), [ranked, f.aiMatch]);
-  const selected = f.problems.map((id) => byId.get(id)).filter(Boolean);
+  // Один и тот же список, пока не изменились выбранные проблемы: от него зависят кэши вопросов и рекомендаций.
+  const selected = useMemo(() => f.problems.map((id) => byId.get(id)).filter(Boolean), [f.problems, byId]);
   const recs = useMemo(() => rankApproaches(base, selected, query, f.maturity, { offer: f.offer }), [base, selected, query, f.maturity, f.offer]);
   const approach = byId.get(f.approach);
   const questions = useMemo(() => diagQuestions(selected), [selected]);
@@ -88,6 +94,30 @@ export default function AnalysisScreen() {
   const plan = f.plan?.approach === approach?.id ? f.plan : null;
   const planTotal = plan ? plan.steps.reduce((n, st) => n + st.items.length, 0) : 0;
   const planDone = plan ? plan.steps.reduce((n, st) => n + st.items.filter((i) => i.done).length, 0) : 0;
+  // Для шага «Регламент» — значения и функции, которые не меняются при вводе в название или ситуацию,
+  // иначе шаг со всеми пунктами перерисовывался бы на каждую букву (план 0.6, этап 4).
+  const diff = useMemo(() => (plan ? planDiff(plan, questions, f.questions, unanswered) : null), [plan, questions, f.questions, unanswered]);
+  const rebuild = useCallback(() => set('plan', planFromBase(approach, selected, questions, f.questions, unanswered)), [set, approach, selected, questions, f.questions, unanswered]);
+  // Контекст для ИИ нужен только по нажатию кнопки, поэтому берётся из последнего состояния разбора.
+  const latest = useRef(null);
+  useEffect(() => {
+    latest.current = { f, approach, selected, questions, intakeQs, contextRu: base.contextRu };
+  });
+  // Черновик в localStorage пишется из отложенной копии: запись всего разбора на каждую клавишу задерживала ввод.
+  // Отложенная перерисовка приходит сразу после ввода, а при закрытии окна черновик дописывается из текущего состояния.
+  useEffect(() => writeDraft(deferredF), [deferredF]);
+  useEffect(() => {
+    const flush = () => latest.current && writeDraft(latest.current.f);
+    window.addEventListener('beforeunload', flush);
+    return () => {
+      window.removeEventListener('beforeunload', flush);
+      flush();
+    };
+  }, []);
+  const aiContextNow = useCallback(() => {
+    const { f: cur, ...rest } = latest.current;
+    return aiContext(cur, rest);
+  }, []);
 
   const save = useCallback(async () => {
     if (!f.situation.trim()) {
@@ -117,7 +147,9 @@ export default function AnalysisScreen() {
     return () => window.removeEventListener('keydown', onKey);
   }, [save]);
 
-  const dirty = useMemo(() => isDirty(f), [f]);
+  // Признак несохранённых изменений сравнивает подпись всего разбора; на экране он может отстать на одну клавишу.
+  // Решения о потере данных (новый разбор) проверяют isDirty(f) по текущему состоянию.
+  const dirty = useMemo(() => isDirty(deferredF), [deferredF]);
 
   const stepDone = {
     situation: !!f.situation.trim(),
@@ -178,7 +210,7 @@ export default function AnalysisScreen() {
             variant="light"
             startContent={<Plus size={15} />}
             onPress={async () => {
-              if (dirty && !(await ask({ title: 'Начать новый разбор?', text: 'В текущем разборе есть изменения, которых нет в библиотеке. Они пропадут.', action: 'Начать новый', danger: true }))) return;
+              if (isDirty(f) && !(await ask({ title: 'Начать новый разбор?', text: 'В текущем разборе есть изменения, которых нет в библиотеке. Они пропадут.', action: 'Начать новый', danger: true }))) return;
               dispatch({ type: 'reset', state: makeDraft({}) });
               setTab('situation');
             }}
@@ -252,16 +284,17 @@ export default function AnalysisScreen() {
             {tab === 'recs' && <StepRecs f={f} set={set} recs={recs} byId={byId} citeIndex={citeIndex} onChosen={() => setTab('plan')} />}
             {tab === 'plan' && approach && plan && (
               <StepPlan
-                f={f}
+                problems={f.problems}
+                goals={f.goals}
                 set={set}
                 updatePlan={updatePlan}
                 approach={approach}
                 plan={plan}
                 total={planTotal}
                 done={planDone}
-                rebuild={() => set('plan', planFromBase(approach, selected, questions, f.questions, unanswered))}
-                diff={planDiff(plan, questions, f.questions, unanswered)}
-                aiContext={() => aiContext(f, { approach, selected, questions, intakeQs, contextRu: base.contextRu })}
+                rebuild={rebuild}
+                diff={diff}
+                aiContext={aiContextNow}
               />
             )}
 

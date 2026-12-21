@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { Button, Chip, Input, addToast, Tooltip, Progress, Switch } from '@heroui/react';
 import { Plus, Check, PenLine, BookOpen, X, Trash2, Wand2, RotateCcw, ChevronDown, ChevronRight, RefreshCw } from 'lucide-react';
 import { useApp } from '../../state.jsx';
@@ -9,7 +9,8 @@ import { uid, applyPlanDiff, planTouched, planFromAI } from '../../lib/analysis/
 import { PlanItem, IconButtonSm, AddLine } from './PlanParts.jsx';
 import { PlanGoals } from './PlanGoals.jsx';
 
-export function StepPlan({ f, set, updatePlan, approach, plan, total, done, rebuild, diff, aiContext }) {
+// Не получает весь разбор: при вводе в другие поля (название, ситуация) шаг не перерисовывается.
+export const StepPlan = memo(function StepPlan({ problems, goals, set, updatePlan, approach, plan, total, done, rebuild, diff, aiContext }) {
   const { openCard, setView, byId, ask } = useApp();
   const [ai, setAi] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -160,7 +161,7 @@ export function StepPlan({ f, set, updatePlan, approach, plan, total, done, rebu
         </div>
       )}
 
-      <PlanGoals f={f} set={set} />
+      <PlanGoals problems={problems} goals={goals} set={set} />
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-semibold">Шаги</h2>
@@ -296,6 +297,6 @@ export function StepPlan({ f, set, updatePlan, approach, plan, total, done, rebu
       )}
     </>
   );
-}
+});
 
 // Критерии «как понять, что стало лучше» из карточек выбранных проблем: [{ p, items: [{ key, text }] }].
