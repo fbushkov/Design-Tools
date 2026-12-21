@@ -235,7 +235,9 @@ await wait(900);
 const spare = path.join(ud, 'deleted-analyses');
 const kept = existsSync(spare) ? readdirSync(spare).filter((f) => f.endsWith(name)) : [];
 check('файл убран из analyses, но не стёрт', !existsSync(fileOf(name)) && kept.length === 1, `в запасной папке: ${kept.join(', ') || 'пусто'}`);
-check('разбор исчез из списка', (await win.getByText('Проверка версии 0.4').count()) === 0);
+// С 0.6 черновик удалённого разбора остаётся в «Черновиках» с пометкой «файл удалён» (Ц7): работа не теряется.
+const left = win.locator('ul button', { hasText: 'Проверка версии 0.4' });
+check('разбор исчез из списка разборов, черновик — в «Черновиках»', (await left.count()) === (await left.filter({ hasText: /файл удалён/ }).count()), `${await left.count()} шт.`);
 
 // 13. Книга без номеров страниц в интерфейсе.
 if (has('auzan-2022-cultural-codes')) {

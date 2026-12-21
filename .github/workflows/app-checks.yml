@@ -43,6 +43,8 @@ jobs:
         run: xvfb-run -a node tests/draft.mjs
       - name: Правка файла вне программы
         run: xvfb-run -a node tests/textedit.mjs
+      - name: Черновик на каждый разбор
+        run: xvfb-run -a node tests/drafts.mjs
       - name: Снимок при сбое фиксатора
         if: failure()
         uses: actions/upload-artifact@v4

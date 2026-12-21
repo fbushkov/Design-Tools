@@ -5,7 +5,10 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const app = await electron.launch({ args: [root, '--no-sandbox'] });
+// Своя папка данных программы на каждый запуск: черновики и настройки прошлых тестов не попадают в этот.
+const { mkdtempSync: mkUserData } = await import('fs');
+const userData = process.env.DT_USER_DATA || mkUserData((await import('path')).join((await import('os')).tmpdir(), 'dt-test-user-'));
+const app = await electron.launch({ args: [root, '--no-sandbox'], env: { ...process.env, DT_USER_DATA: userData } });
 const win = await app.firstWindow();
 const errors = [];
 win.on('pageerror', (e) => errors.push(String(e)));
@@ -54,7 +57,8 @@ await wait(300);
 await win.screenshot({ path: path.join(root, 'tests', 'screens', 's-dirty.png') });
 check('после правки статус «есть изменения»', /Есть несохранённые изменения/.test(await header()), await header());
 
-// 3. «Продолжить» другой разбор не затирает черновик без вопроса.
+// 3. «Продолжить» другой разбор не затирает черновик: с 0.6 у каждого разбора свой черновик (Ц7),
+// поэтому вопроса больше нет, а правки первого разбора остаются в его черновике.
 await nav(/Мои разборы/);
 await wait(500);
 await win.getByText('Тест: стартап').first().click();
@@ -62,10 +66,10 @@ await wait(300);
 await win.getByRole('button', { name: 'Продолжить' }).click();
 await wait(500);
 await win.screenshot({ path: path.join(root, 'tests', 'screens', 's-ask.png') });
-check('«Продолжить» спрашивает про несохранённую работу', (await win.getByText('В редакторе есть несохранённая работа').count()) === 1);
-await win.getByRole('button', { name: 'К черновику' }).click();
-await wait(600);
-check('«Перейти к черновику» сохраняет черновик', (await title()) === 'Проверка сохранности' && /ИЗМЕНЕНО/.test(await win.locator('textarea').first().inputValue()));
+check('«Продолжить» другой разбор открывает его без вопроса', /Тест: стартап/.test(await title()) && (await win.locator('[role="dialog"]').count()) === 0, await title());
+await nav(/Мои разборы/);
+await wait(500);
+check('в списке у первого разбора отмечены несохранённые правки', /несохранённые\sправки/.test(await win.locator('ul button', { hasText: 'Проверка сохранности' }).first().innerText()));
 
 // 4. «Продолжить» тот же разбор с правками открывает правки, а не файл.
 await nav(/Мои разборы/);
@@ -85,7 +89,7 @@ await nav(/Мои разборы/);
 await wait(500);
 await win.getByRole('button', { name: 'Отправить все в GitHub' }).click();
 await wait(500);
-check('отправка предупреждает о несохранённом разборе', (await win.getByText('В редакторе есть несохранённый разбор').count()) === 1);
+check('отправка предупреждает о несохранённом разборе', (await win.getByText(/^Есть несохранённы(й|е) разбор/).count()) === 1);
 await win.getByRole('button', { name: 'Отмена' }).click();
 await wait(300);
 

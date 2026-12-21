@@ -4,7 +4,7 @@ import { FileText, UploadCloud, FolderOpen, Play, Trash2, FlaskConical, BadgeChe
 import Markdown from './Markdown.jsx';
 import { useApp } from '../state.jsx';
 import { EmptyState, Segmented, Panel } from './ui.jsx';
-import { readDraft } from '../lib/analysis/drafts.js';
+import { draftFor, putDraft, openDraft, dirtyDrafts, pruneDrafts, NEW } from '../lib/analysis/drafts.js';
 import { makeDraft } from '../lib/analysis/model.js';
 import { sigOf, isDirty } from '../lib/analysis/sig.js';
 import { readState, stripState } from '../lib/analysis/serialize.js';
@@ -30,8 +30,17 @@ export default function Analyses() {
   const [outcome, setOutcome] = useState('');
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [ask, setAsk] = useState(null); // { kind: 'continue' | 'push', draft }
+  const [ask, setAsk] = useState(null); // { kind: 'push', drafts }
   useEffect(() => setOutcome(cur?.data.outcome || ''), [cur?.file]);
+  // Черновики разборов (план 0.6, этап 5; Ц7): несохранённая работа по каждому разбору лежит отдельно.
+  // Уборка ненужных — при входе в список; список черновиков перечитывается при каждом обновлении базы.
+  const [draftsTick, setDraftsTick] = useState(0);
+  useEffect(() => pruneDrafts(), []);
+  const drafts = useMemo(() => dirtyDrafts(), [base.analyses, draftsTick]); // eslint-disable-line react-hooks/exhaustive-deps
+  const files = useMemo(() => new Set(base.analyses.map((a) => a.file)), [base.analyses]);
+  const hasDraft = (file) => drafts.some((d) => d.f.file === file && d.key !== NEW);
+  // Черновики без своего файла: новый разбор и разборы, файл которых удалили.
+  const loose = drafts.filter((d) => d.key === NEW || !files.has(d.f.file));
 
   if (!base.library.ok)
     return (
@@ -55,30 +64,28 @@ export default function Analyses() {
     if (r.ok) {
       // Этот же разбор может быть открыт в редакторе: его черновик получает ту же пометку и итог,
       // чтобы следующее сохранение из редактора не вернуло старые значения.
-      const d = readDraft();
-      if (d.file === cur.file) {
+      const d = draftFor(cur.file);
+      if (d) {
         const clean = !isDirty(d);
         const next = { ...d, ...patch };
         if (clean) next.savedSig = sigOf(next);
-        try {
-          localStorage.setItem('dt-draft', JSON.stringify(next));
-        } catch (e) {}
+        putDraft(next);
       }
     }
     reload();
   };
   const draftTitle = (d) => d.title || 'без названия';
+  const toEditor = (d) => {
+    openDraft(d);
+    setView('analysis');
+  };
   // Открыть разбор в редакторе. Несохранённая работа в редакторе не затирается без вопроса.
   const openInEditor = () => {
     const st = stateOf(cur);
     if (!st) return;
     const draft = makeDraft({ ...st, file: cur.file, outcome: cur.data.outcome || '', real: cur.data.real !== false, savedAt: '' });
     draft.savedSig = sigOf(draft);
-    try {
-      localStorage.setItem('dt-draft', JSON.stringify(draft));
-    } catch (e) {}
-    setAsk(null);
-    setView('analysis');
+    toEditor(draft);
   };
   const cont = async () => {
     // Файл правили вне программы: программа откроет свою сохранённую копию, правок в ней не будет (ADR-2).
@@ -91,15 +98,12 @@ export default function Analyses() {
       }))
     )
       return;
-    const d = readDraft();
-    if (isDirty(d)) {
-      if (d.file === cur.file) {
-        // В редакторе уже открыт этот разбор с более свежими правками — показываем их, а не файл.
-        addToast({ title: 'Открыт черновик этого разбора', description: 'В нём есть изменения, которых ещё нет в библиотеке.', color: 'warning' });
-        setView('analysis');
-        return;
-      }
-      setAsk({ kind: 'continue', draft: d });
+    // У этого разбора есть черновик с несохранёнными правками — открывается он, а не файл.
+    // Черновики других разборов не трогаются: открыть другой разбор больше ничего не стирает.
+    const d = draftFor(cur.file);
+    if (d && isDirty(d)) {
+      addToast({ title: 'Открыт черновик этого разбора', description: 'В нём есть изменения, которых ещё нет в библиотеке.', color: 'warning' });
+      toEditor(d);
       return;
     }
     openInEditor();
@@ -145,6 +149,24 @@ export default function Analyses() {
           />
         </div>
         <ScrollShadow className="flex-1 px-2 pb-3">
+          {loose.length > 0 && (
+            <div className="mb-2">
+              <div className="px-3 pt-1 pb-1 text-[11px] font-medium uppercase tracking-wider text-default-400">Черновики</div>
+              <ul className="space-y-0.5">
+                {loose.map((d) => (
+                  <li key={d.key}>
+                    <button onClick={() => toEditor(d.f)} className="w-full text-left flex gap-2.5 px-3 py-2.5 rounded-medium transition-colors hover:bg-default-100">
+                      <FileText size={15} className="text-primary mt-0.5 shrink-0" />
+                      <span className="min-w-0">
+                        <span className="block text-[13px] leading-snug">{draftTitle(d.f)}</span>
+                        <span className="block text-[11px] text-default-500 mt-0.5">{d.key === NEW ? 'новый, ещё не сохранён' : 'файл удалён, черновик не сохранён'}</span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <ul className="space-y-0.5">
             {list.map((a) => {
               const on = a.file === cur?.file;
@@ -166,6 +188,7 @@ export default function Analyses() {
                         {a.data.mode ? ` · ${a.data.mode === 'full' ? 'полный' : 'быстрый'}` : ''}
                         {a.data.outcome ? ' · есть итог' : ''}
                         {isEditedOutside(a) ? ' · правили вне программы' : ''}
+                        {hasDraft(a.file) ? ' · есть несохранённые правки' : ''}
                       </span>
                     </span>
                   </button>
@@ -183,8 +206,8 @@ export default function Analyses() {
             isLoading={busy}
             startContent={!busy && <UploadCloud size={15} />}
             onPress={() => {
-              const d = readDraft();
-              if (isDirty(d)) setAsk({ kind: 'push', draft: d });
+              const dd = dirtyDrafts();
+              if (dd.length) setAsk({ kind: 'push', drafts: dd.map((x) => x.f) });
               else push();
             }}
           >
@@ -281,36 +304,35 @@ export default function Analyses() {
 
       <Modal isOpen={!!ask} onClose={() => setAsk(null)} size="lg">
         <ModalContent>
-          <ModalHeader>{ask?.kind === 'push' ? 'В редакторе есть несохранённый разбор' : 'В редакторе есть несохранённая работа'}</ModalHeader>
+          <ModalHeader>{ask?.drafts.length > 1 ? 'Есть несохранённые разборы' : 'Есть несохранённый разбор'}</ModalHeader>
           <ModalBody>
-            {ask?.kind === 'push' ? (
-              <p className="text-sm">
-                Разбор «{ask && draftTitle(ask.draft)}» {ask?.draft.file ? 'изменён после последнего сохранения' : 'ещё ни разу не сохранён в библиотеку'}. В GitHub уйдут только
-                сохранённые версии — без этих изменений.
-              </p>
-            ) : (
-              <p className="text-sm">
-                Разбор «{ask && draftTitle(ask.draft)}» {ask?.draft.file ? 'изменён после последнего сохранения' : 'ещё не сохранён в библиотеку'}. Если открыть другой разбор, эти
-                изменения пропадут.
-              </p>
-            )}
+            <p className="text-sm">В GitHub уйдут только сохранённые версии — без этих изменений:</p>
+            <ul className="text-sm list-disc pl-5">
+              {ask?.drafts.map((d, i) => (
+                <li key={i}>
+                  «{draftTitle(d)}» — {d.file && files.has(d.file) ? 'изменён после последнего сохранения' : 'ещё не сохранён в библиотеку'}
+                </li>
+              ))}
+            </ul>
           </ModalBody>
           <ModalFooter>
             <Button variant="light" onPress={() => setAsk(null)}>
               Отмена
             </Button>
-            <Button variant="flat" color={ask?.kind === 'push' ? 'default' : 'danger'} onPress={ask?.kind === 'push' ? push : openInEditor}>
-              {ask?.kind === 'push' ? 'Отправить как есть' : 'Открыть без сохранения'}
+            <Button variant="flat" onPress={push}>
+              Отправить как есть
             </Button>
-            <Button
-              color="primary"
-              onPress={() => {
-                setAsk(null);
-                setView('analysis');
-              }}
-            >
-              К черновику
-            </Button>
+            {ask?.drafts.length === 1 && (
+              <Button
+                color="primary"
+                onPress={() => {
+                  setAsk(null);
+                  toEditor(ask.drafts[0]);
+                }}
+              >
+                К черновику
+              </Button>
+            )}
           </ModalFooter>
         </ModalContent>
       </Modal>
@@ -340,13 +362,11 @@ export default function Analyses() {
                   timeout: r.ok && r.where !== 'trash' ? 15000 : 6000,
                 });
                 if (r.ok) {
-                  // Черновик этого разбора в редакторе остаётся, но уже как несохранённый: файла больше нет.
-                  const d = readDraft();
-                  if (d.file === cur.file) {
-                    try {
-                      localStorage.setItem('dt-draft', JSON.stringify({ ...d, file: '', savedSig: '', savedAt: '' }));
-                    } catch (e) {}
-                  }
+                  // Черновик этого разбора остаётся, но уже как несохранённый: файла больше нет.
+                  // При сохранении из редактора файл появится снова под тем же именем.
+                  const d = draftFor(cur.file);
+                  if (d) putDraft({ ...d, savedSig: '', savedAt: '' });
+                  setDraftsTick((n) => n + 1);
                 }
                 setSel(null);
                 reload();

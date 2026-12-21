@@ -4,7 +4,7 @@ import { ArrowRight, ArrowLeft, Save, Plus, Copy, Check, FlaskConical, PanelRigh
 import { useApp } from '../../state.jsx';
 import { scoreProblems, rankApproaches, slug } from '../../lib/base.js';
 import { makeDraft } from '../../lib/analysis/model.js';
-import { readDraft } from '../../lib/analysis/drafts.js';
+import { readDraft, saveCurrentDraft, removeDraft, keyOf, NEW } from '../../lib/analysis/drafts.js';
 import { editSummary } from '../../lib/analysis/textcheck.js';
 import { sigOf, isDirty } from '../../lib/analysis/sig.js';
 import { planFromBase, planDiff } from '../../lib/analysis/plan.js';
@@ -18,16 +18,10 @@ import { StepProblems } from './StepProblems.jsx';
 import { StepSituation } from './StepSituation.jsx';
 import { StepPlan } from './StepPlan.jsx';
 
-const loadDraft = readDraft;
+const loadDraft = () => readDraft();
 
 // Экран разбора: состояние (редьюсер), производные данные, шапка, вкладки шагов и сводка.
 // Шаги и сводка — в соседних файлах этой папки, логика без интерфейса — в src/lib/analysis.
-function writeDraft(f) {
-  try {
-    localStorage.setItem('dt-draft', JSON.stringify(f));
-  } catch (e) {}
-}
-
 export default function AnalysisScreen() {
   const { base, taxonomy, byId, citeIndex, reload, ask } = useApp();
   // Все изменения разбора идут через действия редьюсера (src/lib/analysis/reducer.js, ADR-5).
@@ -49,6 +43,22 @@ export default function AnalysisScreen() {
       } catch (e) {}
       return !v;
     });
+  // Черновик пишется под ключом своего разбора (план 0.6, этап 5; Ц7). Запись синхронная: ключ берётся
+  // из того же состояния, что и содержимое, поэтому черновик не может попасть под чужой ключ.
+  useEffect(() => saveCurrentDraft(f), [f]);
+  // Копия открытого черновика для отката на 0.5 — при уходе с экрана и при закрытии окна.
+  const fNow = useRef(f);
+  useEffect(() => {
+    fNow.current = f;
+  });
+  useEffect(() => {
+    const flush = () => saveCurrentDraft(fNow.current, undefined, { mirror: true });
+    window.addEventListener('beforeunload', flush);
+    return () => {
+      window.removeEventListener('beforeunload', flush);
+      flush();
+    };
+  }, []);
   // Обёртки над dispatch не меняются между перерисовками.
   const set = useCallback((k, v) => dispatch({ type: 'field', k, v }), []);
   const toggle = useCallback((k, v) => dispatch({ type: 'toggle', k, v }), []);
@@ -104,17 +114,6 @@ export default function AnalysisScreen() {
   useEffect(() => {
     latest.current = { f, approach, selected, questions, intakeQs, contextRu: base.contextRu };
   });
-  // Черновик в localStorage пишется из отложенной копии: запись всего разбора на каждую клавишу задерживала ввод.
-  // Отложенная перерисовка приходит сразу после ввода, а при закрытии окна черновик дописывается из текущего состояния.
-  useEffect(() => writeDraft(deferredF), [deferredF]);
-  useEffect(() => {
-    const flush = () => latest.current && writeDraft(latest.current.f);
-    window.addEventListener('beforeunload', flush);
-    return () => {
-      window.removeEventListener('beforeunload', flush);
-      flush();
-    };
-  }, []);
   const aiContextNow = useCallback(() => {
     const { f: cur, ...rest } = latest.current;
     return aiContext(cur, rest);
@@ -144,6 +143,8 @@ export default function AnalysisScreen() {
       r = await window.dt.saveAnalysis(name, md, true, { force: true });
     }
     if (r.ok) {
+      // Новый разбор получил файл: его черновик теперь под ключом файла, место нового освобождается.
+      if (!f.file) removeDraft(NEW);
       // Если за время записи разбор успели поправить, отпечаток не совпадёт и статус останется «не сохранено».
       dispatch({ type: 'saved', file: r.name, ...stamp });
       reload(); // чтобы разбор сразу появился в «Моих разборах»
@@ -230,7 +231,24 @@ export default function AnalysisScreen() {
             variant="light"
             startContent={<Plus size={15} />}
             onPress={async () => {
-              if (isDirty(f) && !(await ask({ title: 'Начать новый разбор?', text: 'В текущем разборе есть изменения, которых нет в библиотеке. Они пропадут.', action: 'Начать новый', danger: true }))) return;
+              // Черновик сохранённого разбора остаётся под своим ключом. Пропасть может только
+              // несохранённый новый разбор: место для нового одно.
+              const pending = keyOf(f) === NEW ? f : readDraft(NEW);
+              if (
+                isDirty(pending) &&
+                !(await ask({
+                  title: 'Начать новый разбор?',
+                  text:
+                    keyOf(f) === NEW
+                      ? 'В текущем разборе есть изменения, которых нет в библиотеке. Они пропадут.'
+                      : `Несохранённый новый разбор «${pending.title || 'без названия'}» будет заменён пустым. Его в библиотеке нет.`,
+                  action: 'Начать новый',
+                  danger: true,
+                }))
+              )
+                return;
+              if (keyOf(f) !== NEW && isDirty(f))
+                addToast({ title: 'Черновик разбора сохранён', description: 'Несохранённые правки остались в черновике — он в «Моих разборах».', color: 'default' });
               dispatch({ type: 'reset', state: makeDraft({}) });
               setTab('situation');
             }}

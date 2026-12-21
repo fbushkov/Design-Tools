@@ -49,7 +49,10 @@ const SCENARIOS = [
   },
 ];
 
-const app = await electron.launch({ args: [root, '--no-sandbox'] });
+// Своя папка данных программы на каждый запуск: черновики и настройки прошлых тестов не попадают в этот.
+const { mkdtempSync: mkUserData } = await import('fs');
+const userData = process.env.DT_USER_DATA || mkUserData((await import('path')).join((await import('os')).tmpdir(), 'dt-test-user-'));
+const app = await electron.launch({ args: [root, '--no-sandbox'], env: { ...process.env, DT_USER_DATA: userData } });
 const win = await app.firstWindow();
 const errors = [];
 win.on('pageerror', (e) => errors.push(String(e)));

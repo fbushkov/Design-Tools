@@ -8,7 +8,10 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const shots = path.join(root, 'tests', 'screens');
 mkdirSync(shots, { recursive: true });
 
-const app = await electron.launch({ args: [root, '--no-sandbox'], env: { ...process.env, ELECTRON_DISABLE_SECURITY_WARNINGS: '1' } });
+// Своя папка данных программы на каждый запуск: черновики и настройки прошлых тестов не попадают в этот.
+const { mkdtempSync: mkUserData } = await import('fs');
+const userData = process.env.DT_USER_DATA || mkUserData((await import('path')).join((await import('os')).tmpdir(), 'dt-test-user-'));
+const app = await electron.launch({ args: [root, '--no-sandbox'], env: { ...process.env, ELECTRON_DISABLE_SECURITY_WARNINGS: '1', DT_USER_DATA: userData } });
 const win = await app.firstWindow();
 const errors = [];
 win.on('pageerror', (e) => errors.push(String(e)));
