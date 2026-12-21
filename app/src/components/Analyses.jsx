@@ -8,6 +8,7 @@ import { readDraft } from '../lib/analysis/drafts.js';
 import { makeDraft } from '../lib/analysis/model.js';
 import { sigOf, isDirty } from '../lib/analysis/sig.js';
 import { readState, stripState } from '../lib/analysis/serialize.js';
+import { editSummary, isEditedOutside } from '../lib/analysis/textcheck.js';
 
 const fmtDate = (d) => {
   const t = d instanceof Date ? d : new Date(String(d || ''));
@@ -18,7 +19,7 @@ const titleOf = (a) => (a.body.match(/^# (.+)$/m) || [])[1] || a.file.replace(/\
 
 // Сохранённые разборы из приватной библиотеки (analyses/): просмотр, продолжение, итог, удаление.
 export default function Analyses() {
-  const { base, taxonomy, setView, reload } = useApp();
+  const { base, taxonomy, setView, reload, ask: askUser } = useApp();
   const [filter, setFilter] = useState('all');
   const list = useMemo(
     () => base.analyses.filter((a) => filter === 'all' || (filter === 'test' ? a.data.real === false : a.data.real !== false)),
@@ -79,7 +80,17 @@ export default function Analyses() {
     setAsk(null);
     setView('analysis');
   };
-  const cont = () => {
+  const cont = async () => {
+    // Файл правили вне программы: программа откроет свою сохранённую копию, правок в ней не будет (ADR-2).
+    if (
+      isEditedOutside(cur) &&
+      !(await askUser({
+        title: 'Файл правили вне программы',
+        text: `В файле ${editSummary(cur.textCheck)}. Программа откроет разбор по своей сохранённой копии — этих правок в нём не будет. Когда вы сохраните разбор, программа спросит ещё раз и оставит файл с правками рядом копией.`,
+        action: 'Открыть копию программы',
+      }))
+    )
+      return;
     const d = readDraft();
     if (isDirty(d)) {
       if (d.file === cur.file) {
@@ -154,6 +165,7 @@ export default function Analyses() {
                         {fmtDate(a.data.date)}
                         {a.data.mode ? ` · ${a.data.mode === 'full' ? 'полный' : 'быстрый'}` : ''}
                         {a.data.outcome ? ' · есть итог' : ''}
+                        {isEditedOutside(a) ? ' · правили вне программы' : ''}
                       </span>
                     </span>
                   </button>
@@ -233,6 +245,23 @@ export default function Analyses() {
                 </Tooltip>
               </div>
             </div>
+
+            {(isEditedOutside(cur) || cur.copies?.length > 0) && (
+              <div className="rounded-medium bg-warning-50 text-warning-800 text-[13px] p-3 space-y-1">
+                {isEditedOutside(cur) && (
+                  <p>
+                    Файл правили вне программы: {editSummary(cur.textCheck)}. «Продолжить» откроет разбор по сохранённой копии программы — этих правок в нём не будет. Ниже показан
+                    текст файла с правками.
+                  </p>
+                )}
+                {cur.copies?.length > 0 && (
+                  <p>
+                    Копии с ручными правками в папке analyses: {cur.copies.map((c) => <code key={c} className="text-[12px]">{c} </code>)}— их можно открыть в Obsidian или
+                    редакторе.
+                  </p>
+                )}
+              </div>
+            )}
 
             <Panel title="Итог" subtitle="Какой путь выбрали и что получилось. Из разборов с итогом делаются обезличенные кейсы.">
               <Textarea aria-label="Итог" minRows={2} variant="bordered" placeholder="Например: выбрали…, через месяц…" value={outcome} onValueChange={setOutcome} />

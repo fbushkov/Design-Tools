@@ -38,6 +38,7 @@ tool: design-tools-app
 
 ## Вопросы для диагностики
 
+[dt-text]: # (c55e82d7e6628643de7fad90c8b26f30b31b27f0c7c806b2bb5df75b0a880de7 eyLQl9Cw0LPQvtC70L7QstC-0LoiOiJiZTc2ZjRkNmI5ZWQiLCLQodC40YLRg9Cw0YbQuNGPIjoiMTEzNzQyMDQxMGI5Iiwi0KPRgtC-0YfQvdC10L3QuNC1IjoiMjU3ZTYyMDg2N2NjIiwi0J_RgNC-0LHQu9C10LzRiyI6ImUzYjBjNDQyOThmYyIsItCS0L7Qv9GA0L7RgdGLINC00LvRjyDQtNC40LDQs9C90L7RgdGC0LjQutC4IjoiZTNiMGM0NDI5OGZjIn0)
 <!-- dt-state (расшифровано, время скрыто):
 {
   "title": "Только описание",

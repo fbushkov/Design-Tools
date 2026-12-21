@@ -112,7 +112,7 @@ ipcMain.handle('base:load', () => {
   return { ...loadBase(s.baseDir, s.libDir), lastPull: s.lastPull || '' };
 });
 ipcMain.handle('book:page', (_e, id, page, chapter) => bookPage(readSettings().libDir, id, page, chapter));
-ipcMain.handle('analysis:save', (_e, filename, content, overwrite) => saveAnalysis(readSettings().libDir, filename, content, overwrite));
+ipcMain.handle('analysis:save', (_e, filename, content, overwrite, opts) => saveAnalysis(readSettings().libDir, filename, content, overwrite, opts || {}));
 ipcMain.handle('analysis:delete', (_e, filename) =>
   deleteAnalysis(readSettings().libDir, filename, {
     trash: process.env.DT_NO_TRASH ? null : (f) => shell.trashItem(f),

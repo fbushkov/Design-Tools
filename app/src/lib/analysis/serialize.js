@@ -31,7 +31,9 @@ export function readState(text) {
   }
 }
 // Текст файла без скрытых блоков (для показа в «Моих разборах»).
-export const stripState = (text) => (text || '').replace(STATE_JSON_RE, '').replace(STATE_RE, '');
+// Строка отпечатка текста [dt-text]: # (…) (её пишет electron/fingerprint.cjs при сохранении, ADR-2).
+export const TEXT_RE = /^\[dt-text\]: # \(([0-9a-f]{64}) ([A-Za-z0-9_-]*)\)[ \t]*(?:\r?\n)?/m;
+export const stripState = (text) => (text || '').replace(new RegExp(TEXT_RE.source, 'gm'), '').replace(STATE_JSON_RE, '').replace(STATE_RE, '');
 
 export function toMarkdown(f, { selected, questions, approach, intakeQs }, { forClient } = {}) {
   const date = new Date().toISOString().slice(0, 10);

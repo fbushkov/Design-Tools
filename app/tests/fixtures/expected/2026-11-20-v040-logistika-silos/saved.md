@@ -91,6 +91,7 @@ tool: design-tools-app
 - [x] Сквозное время от обращения до решения сокращается.
 - [ ] Клиент решает вопрос с одного контакта, удержание растёт.
 
+[dt-text]: # (76d21e92f4b480ac6dcc20fbaef31bca662442c43b3d2cf912477146fabe855f eyLQl9Cw0LPQvtC70L7QstC-0LoiOiIwYTAyM2UwMzIzZDUiLCLQodC40YLRg9Cw0YbQuNGPIjoiZDVjOTgyNzI3ZjQ4Iiwi0KPRgtC-0YfQvdC10L3QuNC1IjoiODU2ODljMjMxMjVlIiwi0J_RgNC-0LHQu9C10LzRiyI6IjNlNjU3OGZjYjdhOSIsItCS0L7Qv9GA0L7RgdGLINC00LvRjyDQtNC40LDQs9C90L7RgdGC0LjQutC4IjoiMmVhYzg0NWIyZDA2Iiwi0JLRi9Cx0YDQsNC90L3Ri9C5INC_0YPRgtGMIjoiN2UyNjg3OWY0NzIzIiwi0KDQtdCz0LvQsNC80LXQvdGCIjoiYTBhZWVhNzczZDU5Iiwi0JrQsNC6INC_0L7QvdGP0YLRjCwg0YfRgtC-INGB0YLQsNC70L4g0LvRg9GH0YjQtSI6ImJjNDBkYjZkMzVlNCJ9)
 <!-- dt-state (расшифровано, время скрыто):
 {
   "title": "Логистика: регламенты есть, а заказ теряется между отделами",

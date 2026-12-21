@@ -104,6 +104,7 @@ tool: design-tools-app
 - [ ] Команды на вопрос «какая цель» называют результат для клиента и бизнеса, а не срок выпуска; первые лица на вопрос «что самое важное» отвечают одинаково.
 - [ ] Премию и признание получают за изменение показателя, а не за число выпущенного; закрытые функции и идеи — нормальная часть отчёта.
 
+[dt-text]: # (1b06553098ccd50aa292c3c60600b01e7c0ec49d469b1988bb9b1cf7cedf67f0 eyLQl9Cw0LPQvtC70L7QstC-0LoiOiJmMGFhZTU5ZTZmMjIiLCLQodC40YLRg9Cw0YbQuNGPIjoiNzRmZmFiNGE3NjM3Iiwi0KPRgtC-0YfQvdC10L3QuNC1IjoiYmJjNzkzODAxNmJhIiwi0J_RgNC-0LHQu9C10LzRiyI6ImQ4ZmQ1NjdmNjVlMiIsItCS0L7Qv9GA0L7RgdGLINC00LvRjyDQtNC40LDQs9C90L7RgdGC0LjQutC4IjoiOTE2NjI1YjFiZmI1Iiwi0JLRi9Cx0YDQsNC90L3Ri9C5INC_0YPRgtGMIjoiYjU5YjVlNjE2NzA1Iiwi0KDQtdCz0LvQsNC80LXQvdGCIjoiMzMzMDg3YTAzZTYxIiwi0JrQsNC6INC_0L7QvdGP0YLRjCwg0YfRgtC-INGB0YLQsNC70L4g0LvRg9GH0YjQtSI6IjZmNmMyYTc2MzY2YyJ9)
 <!-- dt-state (расшифровано, время скрыто):
 {
   "title": "Онлайн-школа: подписчики уходят после первого месяца",

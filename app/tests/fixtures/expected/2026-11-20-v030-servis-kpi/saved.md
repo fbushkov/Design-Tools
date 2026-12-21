@@ -161,6 +161,7 @@ tool: design-tools-app
 - [ ] Сквозное время от обращения до результата сокращается.
 - [ ] Нагрузка снижается без найма, а закрытых направлений и задач становится больше, чем новых.
 
+[dt-text]: # (488ea96e6fc0c0c7c3dd14e06cdc7cd85c027881c1cd8432c89dd80cdbf22094 eyLQl9Cw0LPQvtC70L7QstC-0LoiOiIzNTQ0NWM0OTE1ZTYiLCLQodC40YLRg9Cw0YbQuNGPIjoiOWViNTZhNTZlZjNmIiwi0KPRgtC-0YfQvdC10L3QuNC1IjoiZjAzZTI5YTUzYWM3Iiwi0J_RgNC-0LHQu9C10LzRiyI6ImZjYTMxYWNjNWU0MCIsItCS0L7Qv9GA0L7RgdGLINC00LvRjyDQtNC40LDQs9C90L7RgdGC0LjQutC4IjoiODNlNzlkNzliMjQxIiwi0JLRi9Cx0YDQsNC90L3Ri9C5INC_0YPRgtGMIjoiYjNjMzRhMzEwODIzIiwi0KDQtdCz0LvQsNC80LXQvdGCIjoiNjVlODdiZmE3YjBmIiwi0JrQsNC6INC_0L7QvdGP0YLRjCwg0YfRgtC-INGB0YLQsNC70L4g0LvRg9GH0YjQtSI6IjUwY2YwM2U4NzRiYiJ9)
 <!-- dt-state (расшифровано, время скрыто):
 {
   "title": "Сервисные центры: KPI по скорости и жалобы клиентов",

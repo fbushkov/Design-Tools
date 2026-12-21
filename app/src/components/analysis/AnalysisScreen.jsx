@@ -5,6 +5,7 @@ import { useApp } from '../../state.jsx';
 import { scoreProblems, rankApproaches, slug } from '../../lib/base.js';
 import { makeDraft } from '../../lib/analysis/model.js';
 import { readDraft } from '../../lib/analysis/drafts.js';
+import { editSummary } from '../../lib/analysis/textcheck.js';
 import { sigOf, isDirty } from '../../lib/analysis/sig.js';
 import { planFromBase, planDiff } from '../../lib/analysis/plan.js';
 import { isExtraQuestion, isAiSituation, intakeQuestions, queryOf, diagQuestions, withAiMatch, aiContext } from '../../lib/analysis/derive.js';
@@ -127,14 +128,33 @@ export default function AnalysisScreen() {
     const name = f.file || `${new Date().toISOString().slice(0, 10)}-${slug(f.title)}.md`;
     const stamp = { savedSig: sigOf(f), savedAt: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) };
     // В файл состояние пишется уже с отпечатком: при «Продолжить» разбор откроется как сохранённый.
-    const r = await window.dt.saveAnalysis(name, toMarkdown({ ...f, ...stamp, file: f.file || name }, { selected, questions, approach, intakeQs }), !!f.file);
+    const md = toMarkdown({ ...f, ...stamp, file: f.file || name }, { selected, questions, approach, intakeQs });
+    let r = await window.dt.saveAnalysis(name, md, !!f.file);
+    // Файл с прошлого сохранения правили вне программы: без вопроса он не перезаписывается (ADR-2).
+    if (!r.ok && r.conflict) {
+      const yes = await ask({
+        title: 'Файл правили вне программы',
+        text: `С последнего сохранения в файле ${editSummary(r)}. Сохранить разбор из программы? Файл с ручными правками останется рядом копией — ничего не пропадёт.`,
+        action: 'Сохранить, копию оставить',
+      });
+      if (!yes) {
+        addToast({ title: 'Разбор не сохранён', description: 'Файл с ручными правками остался как был.', color: 'default' });
+        return;
+      }
+      r = await window.dt.saveAnalysis(name, md, true, { force: true });
+    }
     if (r.ok) {
       // Если за время записи разбор успели поправить, отпечаток не совпадёт и статус останется «не сохранено».
       dispatch({ type: 'saved', file: r.name, ...stamp });
       reload(); // чтобы разбор сразу появился в «Моих разборах»
     }
-    addToast({ title: r.ok ? 'Разбор сохранён' : 'Не удалось сохранить', description: r.ok ? `analyses/${r.name}` : r.error, color: r.ok ? 'success' : 'danger' });
-  }, [f, selected, questions, approach, intakeQs, reload]);
+    addToast({
+      title: r.ok ? 'Разбор сохранён' : 'Не удалось сохранить',
+      description: r.ok ? `analyses/${r.name}${r.copy ? ` · файл с правками: analyses/${r.copy}` : ''}` : r.error,
+      color: r.ok ? 'success' : 'danger',
+      ...(r.copy ? { timeout: 12000 } : {}),
+    });
+  }, [f, selected, questions, approach, intakeQs, reload, ask]);
 
   useEffect(() => {
     const onKey = (e) => {

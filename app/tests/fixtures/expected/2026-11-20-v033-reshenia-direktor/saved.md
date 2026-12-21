@@ -180,6 +180,7 @@ tool: design-tools-app
 - [ ] Собственник соблюдает правила, которые ввёл, и это видно сотрудникам.
 - [ ] Записанные решения сверяются с фактом, и из отклонений делают выводы.
 
+[dt-text]: # (c53e1cafad6977adafc91371286dd8470234bc11b4eb60ab0be87950d2e9ff2d eyLQl9Cw0LPQvtC70L7QstC-0LoiOiIzYTNjYjFkODAwMmMiLCLQodC40YLRg9Cw0YbQuNGPIjoiOGQ5ZGMxZjU2Y2ZmIiwi0KPRgtC-0YfQvdC10L3QuNC1IjoiOWEzYWY0NjlhODJjIiwi0J_RgNC-0LHQu9C10LzRiyI6ImE0MjhmZjE5N2Y4YyIsItCS0L7Qv9GA0L7RgdGLINC00LvRjyDQtNC40LDQs9C90L7RgdGC0LjQutC4IjoiYjEyNmIxYmM4NzE2Iiwi0JLRi9Cx0YDQsNC90L3Ri9C5INC_0YPRgtGMIjoiOTRjMTkzMWNkMTVjIiwi0KDQtdCz0LvQsNC80LXQvdGCIjoiODZhYzJiYjI1NTQwIiwi0JrQsNC6INC_0L7QvdGP0YLRjCwg0YfRgtC-INGB0YLQsNC70L4g0LvRg9GH0YjQtSI6ImY2NTI1Nzk5NDBmYSJ9)
 <!-- dt-state (расшифровано, время скрыто):
 {
   "title": "Производство: все решения через директора",

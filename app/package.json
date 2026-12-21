@@ -19,7 +19,8 @@
     "test:golden": "vite build && node tests/golden.mjs",
     "test:perf": "vite build && node tests/perf.mjs",
     "test:unit": "node --test \"tests/unit/*.test.mjs\"",
-    "test:draft": "vite build && node tests/draft.mjs"
+    "test:draft": "vite build && node tests/draft.mjs",
+    "test:textedit": "vite build && node tests/textedit.mjs"
   },
   "build": {
     "appId": "ru.bushkovstudio.designtools",

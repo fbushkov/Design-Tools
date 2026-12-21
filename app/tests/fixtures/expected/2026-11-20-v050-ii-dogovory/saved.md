@@ -98,6 +98,7 @@ tool: design-tools-app
 - [ ] Сотрудник может сказать, в каких задачах ассистенту можно верить, а в каких нет.
 - [ ] Проверяющие иногда меняют решение ИИ, и за это не наказывают (Нараянан и Капур, с. 52; NIST 2023, с. 46).
 
+[dt-text]: # (0a59dcceae8d4a7cb6c3757a9cd006c227c3269a4ce259417fa80d94efd361d1 eyLQl9Cw0LPQvtC70L7QstC-0LoiOiJjNjliYzU1MmMwZjUiLCLQodC40YLRg9Cw0YbQuNGPIjoiNTAwNDdhODU1MzA5Iiwi0KPRgtC-0YfQvdC10L3QuNC1IjoiOGMxYTc4OTc0ZTRiIiwi0J_RgNC-0LHQu9C10LzRiyI6IjUxYTU2YzMxZTVkNyIsItCS0L7Qv9GA0L7RgdGLINC00LvRjyDQtNC40LDQs9C90L7RgdGC0LjQutC4IjoiNWE3YzkyOTIwNWViIiwi0JLRi9Cx0YDQsNC90L3Ri9C5INC_0YPRgtGMIjoiNjgxMzVkNjYzZmRmIiwi0KDQtdCz0LvQsNC80LXQvdGCICjRh9C10YDQvdC-0LLQuNC6INCY0Jg6IG1vY2stbW9kZWwpIjoiNDAxMmZjMDQxZDA1Iiwi0JrQsNC6INC_0L7QvdGP0YLRjCwg0YfRgtC-INGB0YLQsNC70L4g0LvRg9GH0YjQtSI6ImFhMGYyMzhiOTZhNCJ9)
 <!-- dt-state (расшифровано, время скрыто):
 {
   "title": "Юридический отдел: договоры уходят в публичный чат-бот",

@@ -2,6 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 const matter = require('gray-matter');
+const { checkText, withFingerprint, copyName, COPY_RE } = require('./fingerprint.cjs');
 
 function readCards(dir, kind) {
   if (!fs.existsSync(dir)) return [];
@@ -21,6 +22,22 @@ function readCards(dir, kind) {
     });
 }
 
+// Копии по порядку появления: «…правка-2026-12-21.md» раньше «…правка-2026-12-21-2.md».
+const byCopyOrder = (a, b) => a.replace(/\.md$/, '').localeCompare(b.replace(/\.md$/, ''), 'ru', { numeric: true });
+// Разборы: у каждого — сверка текста с отпечатком (правили ли файл вне программы) и копии с правками.
+// Копии «<имя>.правка-дата.md» отдельными разборами не показываются, они перечислены у своего разбора.
+function readAnalyses(dir) {
+  const all = readCards(dir, 'analysis');
+  const copies = all.filter((a) => COPY_RE.test(a.file));
+  return all
+    .filter((a) => !COPY_RE.test(a.file))
+    .map((a) => {
+      const stem = a.file.replace(/\.md$/, '') + '.правка-';
+      return { ...a, textCheck: checkText(a.body), copies: copies.filter((c) => c.file.startsWith(stem)).map((c) => c.file).sort(byCopyOrder) };
+    })
+    .sort((a, b) => b.file.localeCompare(a.file));
+}
+
 function readText(file) {
   return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
 }
@@ -38,7 +55,7 @@ function loadBase(baseDir, libDir) {
     taxonomy: readText(path.join(baseDir, 'taxonomy.md')),
     intake: readText(path.join(baseDir, 'templates', 'intake.md')),
     contextRu: readText(path.join(baseDir, 'context', 'ru.md')),
-    analyses: analysesDir ? readCards(analysesDir, 'analysis').sort((a, b) => b.file.localeCompare(a.file)) : [],
+    analyses: analysesDir ? readAnalyses(analysesDir) : [],
     library: {
       ok: !!(libDir && fs.existsSync(path.join(libDir, 'md'))),
       dir: libDir || null,
@@ -334,7 +351,10 @@ function keepFields(oldRaw, nextRaw, keys) {
 // Сохранить разбор. Если файл с таким именем уже есть и это не тот же разбор — добавить суффикс.
 // При повторном сохранении дата, итог и кейс берутся из файла: итог пишется в «Моих разборах»,
 // и редактор не должен затирать его старым значением.
-function saveAnalysis(libDir, filename, content, overwrite) {
+// Если файл с прошлого сохранения правили вне программы (отпечаток не совпал), он не перезаписывается
+// молча: возвращается conflict с названиями разделов. С force: true файл с правками сначала
+// копируется рядом как «<имя>.правка-ГГГГ-ММ-ДД.md», затем записывается разбор (ADR-2).
+function saveAnalysis(libDir, filename, content, overwrite, { force = false } = {}) {
   try {
     const dir = analysesDir(libDir);
     let name = safeName(filename);
@@ -345,9 +365,19 @@ function saveAnalysis(libDir, filename, content, overwrite) {
     }
     const file = path.join(dir, name);
     let text = content;
-    if (overwrite && fs.existsSync(file)) text = keepFields(fs.readFileSync(file, 'utf8'), content, ['date', 'outcome', 'case']);
-    fs.writeFileSync(file, text, 'utf8');
-    return { ok: true, file, name };
+    let copy = null;
+    if (overwrite && fs.existsSync(file)) {
+      const old = fs.readFileSync(file, 'utf8');
+      const check = checkText(old);
+      if (check.state === 'changed') {
+        if (!force) return { ok: false, conflict: true, name, ...check };
+        copy = copyName(name, (n) => fs.existsSync(path.join(dir, n)));
+        fs.writeFileSync(path.join(dir, copy), old, 'utf8');
+      }
+      text = keepFields(old, content, ['date', 'outcome', 'case']);
+    }
+    fs.writeFileSync(file, withFingerprint(text), 'utf8');
+    return { ok: true, file, name, copy };
   } catch (e) {
     return { ok: false, error: e.message };
   }

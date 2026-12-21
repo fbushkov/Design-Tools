@@ -208,6 +208,7 @@ tool: design-tools-app
 - [ ] Число согласований, подписей и ручных сверок на типовую операцию падает.
 - [ ] Внутренний инструмент используют без принуждения, а жалобы на него превращаются в конкретную обратную связь.
 
+[dt-text]: # (2329b6881eec34690c7afb98ee82a57792dd77426fe68c4f5b00575334915d8a eyLQl9Cw0LPQvtC70L7QstC-0LoiOiJkM2I5NGEyNzllNDgiLCLQodC40YLRg9Cw0YbQuNGPIjoiNmZlNDczMTBjNjVhIiwi0KPRgtC-0YfQvdC10L3QuNC1IjoiZWIyNjJjYTIzNjc3Iiwi0J_RgNC-0LHQu9C10LzRiyI6IjNjMjUxOTI5ZjFiMSIsItCS0L7Qv9GA0L7RgdGLINC00LvRjyDQtNC40LDQs9C90L7RgdGC0LjQutC4IjoiODFlZTNkMDllYjI2Iiwi0JLRi9Cx0YDQsNC90L3Ri9C5INC_0YPRgtGMIjoiYjNjMzRhMzEwODIzIiwi0KDQtdCz0LvQsNC80LXQvdGCIjoiMzEzY2QwNjMyNjVkIiwi0JrQsNC6INC_0L7QvdGP0YLRjCwg0YfRgtC-INGB0YLQsNC70L4g0LvRg9GH0YjQtSI6ImIyNGM1YThjYmYyNSJ9)
 <!-- dt-state (расшифровано, время скрыто):
 {
   "title": "Большой разбор: отделения, колл-центр и показатели",
