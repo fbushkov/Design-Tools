@@ -19,14 +19,15 @@ test('makeDraft: модель одной строкой (форматы до 0.3
   assert.deepEqual(makeDraft({ model: ['b2b', 'b2c'] }).model, ['b2b', 'b2c']);
 });
 
-test('makeDraft: не меняет переданный объект и не делит EMPTY', () => {
+test('makeDraft: не меняет переданный объект и не делит списки с EMPTY и другими разборами', () => {
   const src = { model: 'b2b' };
   makeDraft(src);
   assert.equal(src.model, 'b2b');
-  const d = makeDraft({});
-  d.problems.push('x');
-  // Известное поведение 0.5.0: makeDraft делает неглубокую копию, вложенные списки общие с EMPTY.
-  // Тест фиксирует это, чтобы исправление в этапе 2 было осознанным.
-  assert.deepEqual(EMPTY.problems, ['x']);
-  EMPTY.problems.length = 0;
+  const a = makeDraft({});
+  const b = makeDraft({});
+  a.problems.push('x');
+  a.intake[1] = 'ответ';
+  assert.deepEqual(EMPTY.problems, []);
+  assert.deepEqual(EMPTY.intake, {});
+  assert.deepEqual(b.problems, []);
 });

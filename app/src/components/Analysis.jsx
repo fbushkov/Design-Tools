@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import { Button, Checkbox, Chip, Input, Select, SelectItem, Textarea, Accordion, AccordionItem, addToast, Tooltip, Progress, Switch } from '@heroui/react';
 import {
   ArrowRight,
@@ -37,11 +37,12 @@ import { useApp } from '../state.jsx';
 import Markdown from './Markdown.jsx';
 import { Panel, Segmented, Meter, Hotkey, KindIcon, EmptyState, Help, FieldLabel } from './ui.jsx';
 import { sections, sectionStarting, firstParagraph, scoreProblems, rankApproaches, citesIn, slug } from '../lib/base.js';
-import { EMPTY, makeDraft } from '../lib/analysis/model.js';
+import { makeDraft } from '../lib/analysis/model.js';
 import { sigOf, isDirty } from '../lib/analysis/sig.js';
 import { uid, planFromBase, planDiff, applyPlanDiff, planTouched, planFromAI } from '../lib/analysis/plan.js';
 import { isExtraQuestion, isAiSituation, intakeQuestions, queryOf, diagQuestions, withAiMatch, goalGroups, aiContext } from '../lib/analysis/derive.js';
 import { toMarkdown } from '../lib/analysis/serialize.js';
+import { reducer, planSwitchKind, needsPlanSwitch } from '../lib/analysis/reducer.js';
 
 
 export function readDraft() {
@@ -100,7 +101,8 @@ const loadDraft = readDraft;
 
 export default function Analysis() {
   const { base, taxonomy, byId, citeIndex, reload, ask } = useApp();
-  const [f, setF] = useState(loadDraft);
+  // Все изменения разбора идут через действия редьюсера (src/lib/analysis/reducer.js, ADR-5).
+  const [f, dispatch] = useReducer(reducer, undefined, loadDraft);
   const [tab, setTab] = useState(() => (loadDraft().approach ? 'plan' : 'situation'));
   // Сводка справа сворачивается; в узком окне по умолчанию свёрнута.
   const [summary, setSummary] = useState(() => {
@@ -123,8 +125,10 @@ export default function Analysis() {
       localStorage.setItem('dt-draft', JSON.stringify(f));
     } catch (e) {}
   }, [f]);
-  const set = (k, v) => setF((s) => ({ ...s, [k]: v }));
-  const toggle = (k, v) => setF((s) => ({ ...s, [k]: s[k].includes(v) ? s[k].filter((x) => x !== v) : [...s[k], v] }));
+  // Обёртки над dispatch не меняются между перерисовками.
+  const set = useCallback((k, v) => dispatch({ type: 'field', k, v }), []);
+  const toggle = useCallback((k, v) => dispatch({ type: 'toggle', k, v }), []);
+  const updatePlan = useCallback((fn) => dispatch({ type: 'plan', fn }), []);
 
   // Вопросы И1–И6 из раздела «Если в ситуации есть ИИ» показываются, когда ситуация про ИИ или на них уже есть ответы.
   const aiSituation = useMemo(
@@ -143,22 +147,20 @@ export default function Analysis() {
   const questions = useMemo(() => diagQuestions(selected), [selected]);
   // Регламент хранится в самом разборе и редактируется; из базы собирается при выборе подхода.
   // При смене подхода прежний регламент откладывается и возвращается, если подход выбрать снова.
+  // Правило смены — чистая функция switchPlan (reducer.js); здесь только сборка свежего регламента и сообщение.
   useEffect(() => {
-    if (!approach || f.plan?.approach === approach.id) return;
+    if (!approach || !needsPlanSwitch(f, approach.id)) return;
     const prev = f.plan;
-    const touched = prev && planTouched(prev);
-    const stash = { ...(f.planStash || {}) };
-    if (touched) stash[prev.approach] = prev;
-    const restored = stash[approach.id];
-    delete stash[approach.id];
-    setF((s) => ({ ...s, planStash: stash, plan: restored || planFromBase(approach, selected, questions, f.questions, unanswered) }));
-    if (touched)
+    const kind = planSwitchKind(f, approach.id);
+    const fresh = f.planStash?.[approach.id] ? null : planFromBase(approach, selected, questions, f.questions, unanswered);
+    dispatch({ type: 'switchPlan', approachId: approach.id, fresh });
+    if (kind === 'stashed')
       addToast({
         title: 'Прежний регламент отложен',
         description: `Правки по подходу «${byId.get(prev.approach)?.data.title?.split(' — ')[0] || prev.approach}» сохранены и вернутся, если выбрать его снова.`,
         color: 'default',
       });
-    else if (restored) addToast({ title: 'Регламент возвращён', description: 'Открыт регламент с вашими прежними правками.', color: 'default' });
+    else if (kind === 'restored') addToast({ title: 'Регламент возвращён', description: 'Открыт регламент с вашими прежними правками.', color: 'default' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [approach?.id]);
   const plan = f.plan?.approach === approach?.id ? f.plan : null;
@@ -176,7 +178,7 @@ export default function Analysis() {
     const r = await window.dt.saveAnalysis(name, toMarkdown({ ...f, ...stamp, file: f.file || name }, { selected, questions, approach, intakeQs }), !!f.file);
     if (r.ok) {
       // Если за время записи разбор успели поправить, отпечаток не совпадёт и статус останется «не сохранено».
-      setF((s) => ({ ...s, file: r.name, ...stamp }));
+      dispatch({ type: 'saved', file: r.name, ...stamp });
       reload(); // чтобы разбор сразу появился в «Моих разборах»
     }
     addToast({ title: r.ok ? 'Разбор сохранён' : 'Не удалось сохранить', description: r.ok ? `analyses/${r.name}` : r.error, color: r.ok ? 'success' : 'danger' });
@@ -255,7 +257,7 @@ export default function Analysis() {
             startContent={<Plus size={15} />}
             onPress={async () => {
               if (dirty && !(await ask({ title: 'Начать новый разбор?', text: 'В текущем разборе есть изменения, которых нет в библиотеке. Они пропадут.', action: 'Начать новый', danger: true }))) return;
-              setF(EMPTY);
+              dispatch({ type: 'reset', state: makeDraft({}) });
               setTab('situation');
             }}
           >
@@ -330,6 +332,7 @@ export default function Analysis() {
               <StepPlan
                 f={f}
                 set={set}
+                updatePlan={updatePlan}
                 approach={approach}
                 plan={plan}
                 total={planTotal}
@@ -980,7 +983,7 @@ function AddLine({ placeholder, onAdd }) {
   );
 }
 
-function StepPlan({ f, set, approach, plan, total, done, rebuild, diff, aiContext }) {
+function StepPlan({ f, set, updatePlan, approach, plan, total, done, rebuild, diff, aiContext }) {
   const { openCard, setView, byId, ask } = useApp();
   const [ai, setAi] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -991,7 +994,7 @@ function StepPlan({ f, set, approach, plan, total, done, rebuild, diff, aiContex
   const pct = total ? Math.round((done / total) * 100) : 0;
   const s = sections(approach.body);
 
-  const setPlan = (fn) => set('plan', { ...fn(plan), edited: true });
+  const setPlan = updatePlan;
   // Свёрнутые шаги и «скрывать выполненное» — только вид на экране, в разбор не пишутся.
   const [closed, setClosed] = useState(() => new Set());
   const [hideDone, setHideDone] = useState(() => {

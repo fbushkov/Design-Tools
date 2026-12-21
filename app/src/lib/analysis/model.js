@@ -29,7 +29,8 @@ export const EMPTY = {
 
 // Черновик всегда собирается одинаково, чтобы отпечатки совпадали.
 export const makeDraft = (obj) => {
-  const d = { ...EMPTY, ...obj };
+  // Глубокая копия значений по умолчанию: у каждого разбора свои списки и объекты, не общие с EMPTY.
+  const d = { ...structuredClone(EMPTY), ...obj };
   // В старых разборах модель — одна строка; теперь можно выбрать несколько.
   if (!Array.isArray(d.model)) d.model = d.model ? [d.model] : [];
   return d;
