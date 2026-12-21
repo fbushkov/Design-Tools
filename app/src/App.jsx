@@ -16,7 +16,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useApp } from './state.jsx';
-import Analysis from './components/Analysis.jsx';
+import AnalysisScreen from './components/analysis/AnalysisScreen.jsx';
 import MapView from './components/MapView.jsx';
 import Library from './components/Library.jsx';
 import Analyses from './components/Analyses.jsx';
@@ -179,7 +179,7 @@ export default function App() {
             }
           />
         )}
-        {!loading && ready && view === 'analysis' && <Analysis />}
+        {!loading && ready && view === 'analysis' && <AnalysisScreen />}
         {!loading && ready && view === 'map' && <MapView />}
         {!loading && ready && ['problems', 'approaches', 'sources'].includes(view) && <Library key={view} which={view} />}
         {!loading && ready && view === 'analyses' && <Analyses />}

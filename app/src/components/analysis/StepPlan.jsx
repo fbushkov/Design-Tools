@@ -6,7 +6,6 @@ import Markdown from '../Markdown.jsx';
 import { Panel } from '../ui.jsx';
 import { sections } from '../../lib/base.js';
 import { uid, applyPlanDiff, planTouched, planFromAI } from '../../lib/analysis/plan.js';
-import { aiContext } from '../../lib/analysis/derive.js';
 import { PlanItem, IconButtonSm, AddLine } from './PlanParts.jsx';
 import { PlanGoals } from './PlanGoals.jsx';
 

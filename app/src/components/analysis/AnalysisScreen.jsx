@@ -1,32 +1,27 @@
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import { Button, addToast, Tooltip, Switch } from '@heroui/react';
 import { ArrowRight, ArrowLeft, Save, Plus, Copy, Check, FlaskConical, PanelRightClose, PanelRightOpen } from 'lucide-react';
-import { useApp } from '../state.jsx';
-import { scoreProblems, rankApproaches, slug } from '../lib/base.js';
-import { makeDraft } from '../lib/analysis/model.js';
-import { sigOf, isDirty } from '../lib/analysis/sig.js';
-import { planFromBase, planDiff } from '../lib/analysis/plan.js';
-import { isExtraQuestion, isAiSituation, intakeQuestions, queryOf, diagQuestions, withAiMatch, aiContext } from '../lib/analysis/derive.js';
-import { toMarkdown } from '../lib/analysis/serialize.js';
-import { reducer, planSwitchKind, needsPlanSwitch } from '../lib/analysis/reducer.js';
-import { STEPS } from './analysis/labels.js';
-import { Summary } from './analysis/Summary.jsx';
-import { StepRecs } from './analysis/StepRecs.jsx';
-import { StepProblems } from './analysis/StepProblems.jsx';
-import { StepSituation } from './analysis/StepSituation.jsx';
-import { StepPlan } from './analysis/StepPlan.jsx';
-
-export function readDraft() {
-  try {
-    return makeDraft(JSON.parse(localStorage.getItem('dt-draft') || '{}'));
-  } catch (e) {
-    return makeDraft({});
-  }
-}
+import { useApp } from '../../state.jsx';
+import { scoreProblems, rankApproaches, slug } from '../../lib/base.js';
+import { makeDraft } from '../../lib/analysis/model.js';
+import { readDraft } from '../../lib/analysis/drafts.js';
+import { sigOf, isDirty } from '../../lib/analysis/sig.js';
+import { planFromBase, planDiff } from '../../lib/analysis/plan.js';
+import { isExtraQuestion, isAiSituation, intakeQuestions, queryOf, diagQuestions, withAiMatch, aiContext } from '../../lib/analysis/derive.js';
+import { toMarkdown } from '../../lib/analysis/serialize.js';
+import { reducer, planSwitchKind, needsPlanSwitch } from '../../lib/analysis/reducer.js';
+import { STEPS } from './labels.js';
+import { Summary } from './Summary.jsx';
+import { StepRecs } from './StepRecs.jsx';
+import { StepProblems } from './StepProblems.jsx';
+import { StepSituation } from './StepSituation.jsx';
+import { StepPlan } from './StepPlan.jsx';
 
 const loadDraft = readDraft;
 
-export default function Analysis() {
+// Экран разбора: состояние (редьюсер), производные данные, шапка, вкладки шагов и сводка.
+// Шаги и сводка — в соседних файлах этой папки, логика без интерфейса — в src/lib/analysis.
+export default function AnalysisScreen() {
   const { base, taxonomy, byId, citeIndex, reload, ask } = useApp();
   // Все изменения разбора идут через действия редьюсера (src/lib/analysis/reducer.js, ADR-5).
   const [f, dispatch] = useReducer(reducer, undefined, loadDraft);

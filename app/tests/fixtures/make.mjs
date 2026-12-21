@@ -28,7 +28,8 @@ async function loadVersion(tag, tmp) {
   mkdirSync(dir, { recursive: true });
   execSync(`git archive ${tag} app/src | tar -x -C "${dir}"`, { cwd: repo, shell: '/bin/bash' });
   const file = path.join(dir, 'app/src/components/Analysis.jsx');
-  const src = readFileSync(file, 'utf8');
+  // С 0.6 экрана Analysis.jsx нет: src остаётся пустым, его читают только старые выпуски.
+  const src = existsSync(file) ? readFileSync(file, 'utf8') : '';
   if (existsSync(path.join(dir, 'app/src/lib/analysis/serialize.js'))) {
     // С 0.6 логика записи — в src/lib/analysis, экран её только вызывает.
     const a = './app/src/lib/analysis/';

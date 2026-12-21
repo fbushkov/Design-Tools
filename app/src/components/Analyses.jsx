@@ -4,7 +4,7 @@ import { FileText, UploadCloud, FolderOpen, Play, Trash2, FlaskConical, BadgeChe
 import Markdown from './Markdown.jsx';
 import { useApp } from '../state.jsx';
 import { EmptyState, Segmented, Panel } from './ui.jsx';
-import { readDraft } from './Analysis.jsx';
+import { readDraft } from '../lib/analysis/drafts.js';
 import { makeDraft } from '../lib/analysis/model.js';
 import { sigOf, isDirty } from '../lib/analysis/sig.js';
 import { STATE_RE, decodeState } from '../lib/analysis/serialize.js';
