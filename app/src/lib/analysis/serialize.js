@@ -1,9 +1,37 @@
 // Запись разбора в файл: Markdown для чтения и скрытая копия состояния для «Продолжить».
 import { goalGroups } from './derive.js';
 
+// Скрытая копия состояния в конце файла. Два вида (ADR-3):
+// - base64 одной строкой: <!-- dt-state:… --> — пишут 0.3–0.6;
+// - открытый JSON: <!-- dt-state-json … --> на отдельных строках — читается с 0.6, писаться будет с 0.7.
+// Регулярное выражение для base64 не меняется: по нему файл находит 0.5, это нужно для отката (Ц3).
 export const STATE_RE = /<!-- dt-state:([A-Za-z0-9+/=]+) -->/;
+export const STATE_JSON_RE = /<!-- dt-state-json\r?\n([\s\S]*?)\r?\n-->/;
 const encodeState = (f) => btoa(unescape(encodeURIComponent(JSON.stringify({ ...f, savedAt: '' }))));
 export const decodeState = (s) => JSON.parse(decodeURIComponent(escape(atob(s))));
+// В JSON «--» может стоять только внутри строки, поэтому замена на «-\u002d» не меняет данных,
+// но не даёт тексту разбора закрыть комментарий раньше времени.
+export const encodeStateJson = (f) => `<!-- dt-state-json\n${JSON.stringify({ ...f, savedAt: '' }, null, 2).replace(/--/g, '-\\u002d')}\n-->`;
+// Состояние из текста файла: сначала открытый JSON, затем base64. Нет состояния или оно повреждено — null.
+export function readState(text) {
+  const j = (text || '').match(STATE_JSON_RE);
+  if (j) {
+    try {
+      return JSON.parse(j[1]);
+    } catch (e) {
+      // Повреждённый открытый JSON не мешает прочитать base64, если он тоже есть.
+    }
+  }
+  const m = (text || '').match(STATE_RE);
+  if (!m) return null;
+  try {
+    return decodeState(m[1]);
+  } catch (e) {
+    return null;
+  }
+}
+// Текст файла без скрытых блоков (для показа в «Моих разборах»).
+export const stripState = (text) => (text || '').replace(STATE_JSON_RE, '').replace(STATE_RE, '');
 
 export function toMarkdown(f, { selected, questions, approach, intakeQs }, { forClient } = {}) {
   const date = new Date().toISOString().slice(0, 10);

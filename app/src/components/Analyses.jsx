@@ -7,7 +7,7 @@ import { EmptyState, Segmented, Panel } from './ui.jsx';
 import { readDraft } from '../lib/analysis/drafts.js';
 import { makeDraft } from '../lib/analysis/model.js';
 import { sigOf, isDirty } from '../lib/analysis/sig.js';
-import { STATE_RE, decodeState } from '../lib/analysis/serialize.js';
+import { readState, stripState } from '../lib/analysis/serialize.js';
 
 const fmtDate = (d) => {
   const t = d instanceof Date ? d : new Date(String(d || ''));
@@ -47,14 +47,7 @@ export default function Analyses() {
     );
 
   const catTitle = (id) => taxonomy.categories.find((c) => c.id === id)?.title || id;
-  const stateOf = (a) => {
-    const m = a.body.match(STATE_RE);
-    try {
-      return m ? decodeState(m[1]) : null;
-    } catch (e) {
-      return null;
-    }
-  };
+  const stateOf = (a) => readState(a.body);
   const meta = async (patch, msg) => {
     const r = await window.dt.analysisMeta(cur.file, patch);
     addToast({ title: r.ok ? msg : 'Не удалось сохранить', description: r.error, color: r.ok ? 'success' : 'danger' });
@@ -114,7 +107,7 @@ export default function Analyses() {
     if (r.ok) reload(); // при отправке могли подтянуться изменения из GitHub
   };
   // Итог хранится в шапке файла и показан в блоке выше; раздел «Итог» из текста старых файлов не дублируем.
-  const body = cur ? cur.body.replace(STATE_RE, '').replace(/^# .+\n/m, '').replace(/\n## Итог\n[\s\S]*?(?=\n## |$)/, '\n') : '';
+  const body = cur ? stripState(cur.body).replace(/^# .+\n/m, '').replace(/\n## Итог\n[\s\S]*?(?=\n## |$)/, '\n') : '';
   const counts = { all: base.analyses.length, real: base.analyses.filter((a) => a.data.real !== false).length, test: base.analyses.filter((a) => a.data.real === false).length };
 
   return (

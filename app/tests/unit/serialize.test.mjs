@@ -49,3 +49,35 @@ for (const name of readdirSync(path.join(fixtures, 'analyses')).filter((n) => n.
     assert.equal(noDate(toMarkdown(f, ctx(f))), noDate(text));
   });
 }
+
+import { readState, stripState, encodeStateJson, STATE_JSON_RE } from '../../src/lib/analysis/serialize.js';
+
+test('открытый JSON (ADR-3): читается тем же видом, что и записан, даже с «-->» и «--» в тексте', () => {
+  const f = makeDraft({ title: 'Т --> конец', situation: 'а -- б --- в ---- г\\-- д', intake: { 1: '<!-- x -->' } });
+  const block = encodeStateJson(f);
+  assert.equal(block.indexOf('-->'), block.length - 3, 'комментарий закрывается только в конце');
+  assert.deepEqual(readState('текст\n\n' + block + '\n'), { ...f, savedAt: '' });
+});
+
+test('открытый JSON: строки Windows (CRLF) и предпочтение перед base64', () => {
+  const a = makeDraft({ title: 'новый вид' });
+  const crlf = encodeStateJson(a).replace(/\n/g, '\r\n');
+  const old = toMarkdown(makeDraft({ title: 'старый вид', situation: 'с' }), { selected: [], questions: [], approach: null, intakeQs: [] });
+  assert.equal(readState(old + crlf).title, 'новый вид');
+  assert.equal(readState(old).title, 'старый вид');
+});
+
+test('открытый JSON: повреждённый блок не мешает прочитать base64; без состояния — null', () => {
+  const old = toMarkdown(makeDraft({ title: 'запас', situation: 'с' }), { selected: [], questions: [], approach: null, intakeQs: [] });
+  assert.equal(readState(old + '<!-- dt-state-json\n{ сломано\n-->').title, 'запас');
+  assert.equal(readState('# Разбор без состояния'), null);
+  assert.equal(readState('<!-- dt-state:@@@ -->'), null);
+});
+
+test('stripState убирает оба вида скрытой копии', () => {
+  const old = toMarkdown(makeDraft({ title: 'т', situation: 'с' }), { selected: [], questions: [], approach: null, intakeQs: [] });
+  const both = old + '\n' + encodeStateJson(makeDraft({}));
+  const s = stripState(both);
+  assert.ok(!STATE_RE.test(s) && !STATE_JSON_RE.test(s));
+  assert.ok(s.includes('# т'));
+});
