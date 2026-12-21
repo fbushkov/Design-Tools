@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
-import { Button, Checkbox, Chip, Input, Textarea, Accordion, AccordionItem, addToast, Tooltip, Progress, Switch } from '@heroui/react';
-import { ArrowRight, ArrowLeft, Save, Plus, Copy, Check, PenLine, Gauge, Target, BookOpen, X, Pencil, Trash2, Wand2, RotateCcw, FlaskConical, ChevronDown, ChevronRight, PanelRightClose, PanelRightOpen, RefreshCw } from 'lucide-react';
+import { Button, Checkbox, Chip, Input, Accordion, AccordionItem, addToast, Tooltip, Progress, Switch } from '@heroui/react';
+import { ArrowRight, ArrowLeft, Save, Plus, Copy, Check, PenLine, Gauge, Target, BookOpen, X, Trash2, Wand2, RotateCcw, FlaskConical, ChevronDown, ChevronRight, PanelRightClose, PanelRightOpen, RefreshCw } from 'lucide-react';
 import { useApp } from '../state.jsx';
 import Markdown from './Markdown.jsx';
 import { Panel, KindIcon } from './ui.jsx';
@@ -16,6 +16,7 @@ import { Summary } from './analysis/Summary.jsx';
 import { StepRecs } from './analysis/StepRecs.jsx';
 import { StepProblems } from './analysis/StepProblems.jsx';
 import { StepSituation } from './analysis/StepSituation.jsx';
+import { PlanItem, IconButtonSm, AddLine } from './analysis/PlanParts.jsx';
 
 export function readDraft() {
   try {
@@ -290,93 +291,6 @@ export default function Analysis() {
 }
 
 /* ---------- Шаг 1 ---------- */
-
-// Строка пункта: отметка, текст с правкой по щелчку, удаление.
-function PlanItem({ item, card, onChange, onDelete }) {
-  const [edit, setEdit] = useState(false);
-  const [text, setText] = useState(item.text);
-  useEffect(() => setText(item.text), [item.text]);
-  const commit = () => {
-    setEdit(false);
-    if (text.trim() && text !== item.text) onChange({ ...item, text: text.trim() });
-    else setText(item.text);
-  };
-  return (
-    <li className="group flex gap-3 items-start py-1.5 -mx-2 px-2 rounded-medium hover:bg-default-50">
-      <Checkbox size="sm" aria-label="Выполнено" isSelected={item.done} onValueChange={(v) => onChange({ ...item, done: v })} className="mt-px" />
-      <div className="flex-1 min-w-0">
-        {edit ? (
-          <Textarea
-            autoFocus
-            minRows={1}
-            size="sm"
-            variant="bordered"
-            aria-label="Текст пункта"
-            value={text}
-            onValueChange={setText}
-            onBlur={commit}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                commit();
-              }
-              if (e.key === 'Escape') {
-                setText(item.text);
-                setEdit(false);
-              }
-            }}
-          />
-        ) : (
-          <div className={item.done ? 'opacity-45 line-through decoration-default-300' : ''} onDoubleClick={() => setEdit(true)}>
-            <Markdown text={item.text} card={card} compact />
-          </div>
-        )}
-      </div>
-      {!edit && (
-        <div className="flex opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-          <IconButtonSm label="Изменить" icon={Pencil} onPress={() => setEdit(true)} />
-          <IconButtonSm label="Удалить пункт" icon={Trash2} onPress={onDelete} />
-        </div>
-      )}
-    </li>
-  );
-}
-
-function IconButtonSm({ label, icon: I, onPress }) {
-  return (
-    <Tooltip content={label} delay={400}>
-      <Button isIconOnly size="sm" variant="light" aria-label={label} className="min-w-7 w-7 h-7" onPress={onPress}>
-        <I size={14} className="text-default-500" />
-      </Button>
-    </Tooltip>
-  );
-}
-
-function AddLine({ placeholder, onAdd }) {
-  const [v, setV] = useState('');
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (v.trim()) {
-          onAdd(v.trim());
-          setV('');
-        }
-      }}
-    >
-      <Input
-        size="sm"
-        variant="underlined"
-        aria-label={placeholder}
-        placeholder={placeholder}
-        value={v}
-        onValueChange={setV}
-        startContent={<Plus size={14} className="text-default-400" />}
-        classNames={{ inputWrapper: 'shadow-none' }}
-      />
-    </form>
-  );
-}
 
 function StepPlan({ f, set, updatePlan, approach, plan, total, done, rebuild, diff, aiContext }) {
   const { openCard, setView, byId, ask } = useApp();
