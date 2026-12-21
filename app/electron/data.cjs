@@ -4,13 +4,18 @@ const path = require('path');
 const matter = require('gray-matter');
 const { checkText, withFingerprint, copyName, COPY_RE } = require('./fingerprint.cjs');
 
+// Файлы базы и библиотеки читаются с переводами строк LF. Git для Windows по умолчанию выкачивает
+// их с CRLF (core.autocrlf), а разбор карточек ищет разделы и пункты по \n: без приведения из
+// регламента пропадали критерии успеха (раздел «Как понять, что стало лучше»).
+const readLF = (file) => fs.readFileSync(file, 'utf8').replace(/\r\n?/g, '\n');
+
 function readCards(dir, kind) {
   if (!fs.existsSync(dir)) return [];
   return fs
     .readdirSync(dir)
     .filter((f) => f.endsWith('.md') && f.toLowerCase() !== 'readme.md')
     .map((f) => {
-      const raw = fs.readFileSync(path.join(dir, f), 'utf8');
+      const raw = readLF(path.join(dir, f));
       let parsed;
       try {
         parsed = matter(raw);
@@ -39,7 +44,7 @@ function readAnalyses(dir) {
 }
 
 function readText(file) {
-  return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+  return fs.existsSync(file) ? readLF(file) : '';
 }
 
 function loadBase(baseDir, libDir) {
@@ -130,7 +135,7 @@ function loadBook(libDir, id) {
   if (!safeId(id)) return null;
   const file = path.join(libDir, 'md', id + '.md');
   if (!fs.existsSync(file)) return null;
-  const text = fs.readFileSync(file, 'utf8');
+  const text = readLF(file);
   const re = /<!--\s*p\.\s*(\d+)\s*-->/g;
   const pages = new Map();
   const order = [];
@@ -173,7 +178,7 @@ function mapParts(libDir, id) {
   if (!safeId(id)) return [];
   const file = path.join(libDir, 'maps', id + '.md');
   if (!fs.existsSync(file)) return [];
-  const { content } = matter(fs.readFileSync(file, 'utf8'));
+  const { content } = matter(readLF(file));
   return content.split(/\n(?=## )/).filter((p) => p.startsWith('## '));
 }
 
