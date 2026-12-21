@@ -1,41 +1,9 @@
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import { Button, Checkbox, Chip, Input, Select, SelectItem, Textarea, Accordion, AccordionItem, addToast, Tooltip, Progress, Switch } from '@heroui/react';
-import {
-  ArrowRight,
-  ArrowLeft,
-  Save,
-  Plus,
-  Copy,
-  Check,
-  AlertTriangle,
-  Sparkles,
-  ListChecks,
-  Lightbulb,
-  ClipboardList,
-  PenLine,
-  Building2,
-  Gauge,
-  HelpCircle,
-  Target,
-  ShieldAlert,
-  BookOpen,
-  TrendingUp,
-  TrendingDown,
-  X,
-  Pencil,
-  Trash2,
-  Wand2,
-  RotateCcw,
-  FlaskConical,
-  ChevronDown,
-  ChevronRight,
-  PanelRightClose,
-  PanelRightOpen,
-  RefreshCw,
-} from 'lucide-react';
+import { ArrowRight, ArrowLeft, Save, Plus, Copy, Check, AlertTriangle, Sparkles, ListChecks, Lightbulb, PenLine, Building2, Gauge, HelpCircle, Target, ShieldAlert, BookOpen, X, Pencil, Trash2, Wand2, RotateCcw, FlaskConical, ChevronDown, ChevronRight, PanelRightClose, PanelRightOpen, RefreshCw } from 'lucide-react';
 import { useApp } from '../state.jsx';
 import Markdown from './Markdown.jsx';
-import { Panel, Segmented, Meter, Hotkey, KindIcon, EmptyState, Help, FieldLabel } from './ui.jsx';
+import { Panel, Segmented, Meter, KindIcon, EmptyState, Help, FieldLabel } from './ui.jsx';
 import { sections, sectionStarting, firstParagraph, scoreProblems, rankApproaches, citesIn, slug } from '../lib/base.js';
 import { makeDraft } from '../lib/analysis/model.js';
 import { sigOf, isDirty } from '../lib/analysis/sig.js';
@@ -43,7 +11,8 @@ import { uid, planFromBase, planDiff, applyPlanDiff, planTouched, planFromAI } f
 import { isExtraQuestion, isAiSituation, intakeQuestions, queryOf, diagQuestions, withAiMatch, goalGroups, aiContext } from '../lib/analysis/derive.js';
 import { toMarkdown } from '../lib/analysis/serialize.js';
 import { reducer, planSwitchKind, needsPlanSwitch } from '../lib/analysis/reducer.js';
-
+import { STEPS, TYPE_LABEL, TYPE_INFO, TYPE_HELP, typeName, AXIS_HELP } from './analysis/labels.js';
+import { Summary } from './analysis/Summary.jsx';
 
 export function readDraft() {
   try {
@@ -52,50 +21,6 @@ export function readDraft() {
     return makeDraft({});
   }
 }
-
-const STEPS = [
-  { key: 'situation', label: 'Ситуация', icon: PenLine },
-  { key: 'problems', label: 'Проблемы и вопросы', icon: ListChecks },
-  { key: 'recs', label: 'Рекомендации', icon: Lightbulb },
-  { key: 'plan', label: 'Регламент', icon: ClipboardList },
-];
-
-const TYPE_LABEL = { scale: 'Масштаб', model: 'Модель', offer: 'Что продают', market: 'Рынок' };
-// Как значения словаря называются в интерфейсе и что они значат.
-const TYPE_INFO = {
-  micro: ['До 15 человек', 'Все знают всех, решения принимает один человек'],
-  small: ['До 100 человек', 'Появляются отделы и первые руководители'],
-  mid: ['До 1000 человек', 'Несколько уровней управления, регламенты, отдельные функции'],
-  large: ['Больше 1000 человек', 'Корпорация: подразделения, центр и филиалы'],
-  b2b: ['B2B — компаниям', 'Клиент — другая компания. Покупают несколько человек, сделка долгая'],
-  b2c: ['B2C — частным людям', 'Клиент — человек, покупает для себя. Много клиентов, небольшой чек'],
-  b2g: ['B2G — государству', 'Клиент — госорган или госкомпания. Закупки по конкурсу и регламенту'],
-  b2b2c: ['B2B2C — через партнёров', 'Продаёт компании-партнёру, а пользуется конечный клиент: банк и страховая, производитель и сеть'],
-  marketplace: ['Маркетплейс, площадка', 'Сводит продавцов и покупателей, зарабатывает на комиссии'],
-  internal: ['Внутренний заказчик', 'Служба внутри компании работает на другие подразделения: ИТ, HR, общий центр обслуживания'],
-  service: ['Услуга', 'Результат создаётся вместе с клиентом в момент оказания: ремонт, обучение, консалтинг'],
-  product: ['Товар', 'Свой физический продукт под своей маркой'],
-  'it-product': ['ИТ-продукт', 'Программа, приложение или цифровой сервис'],
-  production: ['Производство', 'Изготовление серийно или под заказ для других компаний'],
-  retail: ['Розница', 'Перепродажа чужих товаров конечному покупателю'],
-  ru: ['Россия', 'Учитывается российская специфика: к разбору подключается справка о местных условиях'],
-  global: ['Другие страны', 'Западный или международный рынок, российская справка не применяется'],
-};
-const TYPE_HELP = {
-  scale: 'Сколько человек работает в компании. От масштаба зависит, какие подходы уместны: что работает на 30 человек, ломается на 1000.',
-  model: 'Кому компания продаёт. Если клиентов несколько типов, отметьте все.',
-  offer: 'Что именно получает клиент. От этого зависят подходы: приёмы для разработки ПО не подходят сервису и производству.',
-  market: 'Где работает компания. Для России к разбору добавляются местные условия: неформальные практики, право, особенности управления.',
-};
-const typeName = (id) => TYPE_INFO[id]?.[0] || id;
-const AXIS_HELP = {
-  management: 'Как принимаются решения и кто их принимает: от «всё решает собственник» до согласованной работы центра и подразделений. Стадии — по Грейнеру и Адизесу.',
-  process: 'Насколько работа описана и повторяема: от «каждый делает по-своему» до процессов, которые сами себя улучшают.',
-  product: 'Как решают, что делать для клиента: от «делаем, что просят» до проверки гипотез и решений по данным.',
-  data: 'Чем подкрепляются решения: от ощущений до показателей, которым доверяют и по которым действуют.',
-  ai: 'Как команда использует ИИ: от личных экспериментов до встроенных в работу инструментов с проверкой результата.',
-  integration: 'Насколько люди и подразделения доверяют друг другу и работают как одно целое.',
-};
 
 const loadDraft = readDraft;
 
@@ -362,7 +287,6 @@ export default function Analysis() {
 }
 
 /* ---------- Шаг 1 ---------- */
-
 
 function StepSituation({ f, set, toggle, taxonomy, intakeQs, required, unanswered }) {
   return (
@@ -893,9 +817,6 @@ function StepRecs({ f, set, recs, byId, citeIndex, onChosen }) {
 
 /* ---------- Шаг 4: регламент ---------- */
 
-
-
-
 // Строка пункта: отметка, текст с правкой по щелчку, удаление.
 function PlanItem({ item, card, onChange, onDelete }) {
   const [edit, setEdit] = useState(false);
@@ -1359,110 +1280,3 @@ function PlanGoals({ f, set }) {
 }
 
 /* ---------- Сводка справа ---------- */
-
-function Summary({ f, set, toggle, taxonomy, selected, approach, planTotal, planDone, unanswered, setTab }) {
-  const { openCard } = useApp();
-  const ctx = ['scale', 'model', 'offer', 'market'].flatMap((k) => [].concat(f[k] || []));
-  return (
-    <aside className="border-l border-default-200/70 overflow-auto min-h-0 bg-content1/50">
-      <div className="p-5 space-y-5 text-[13px]">
-        <div>
-          <div className="text-[11px] font-medium uppercase tracking-wider text-default-400 mb-2">Сводка разбора</div>
-          <div className="text-default-600 line-clamp-4">{f.situation || <span className="text-default-400">Ситуация не описана</span>}</div>
-        </div>
-        <div>
-          <div className="text-xs text-default-500 mb-1.5">Бизнес</div>
-          <div className="flex flex-wrap gap-1">
-            {ctx.length ? (
-              ctx.map((id) => (
-                <Chip key={id} size="sm" variant="flat" className="h-6">
-                  {typeName(id).split(' — ')[0]}
-                </Chip>
-              ))
-            ) : (
-              <span className="text-default-400 text-xs">не задан</span>
-            )}
-          </div>
-        </div>
-        <div>
-          <div className="text-xs text-default-500 mb-1.5 flex items-center gap-1.5">
-            Зрелость
-            {f.trajectory === 'aging' && (
-              <span className="text-warning-600 flex items-center gap-0.5">
-                <TrendingDown size={12} /> стареет
-              </span>
-            )}
-            {f.trajectory === 'growing' && (
-              <span className="text-success-600 flex items-center gap-0.5">
-                <TrendingUp size={12} /> растёт
-              </span>
-            )}
-          </div>
-          <div className="space-y-1">
-            {taxonomy.axes.map((ax) => (
-              <div key={ax.id} className="grid grid-cols-[1fr_auto] items-center gap-2">
-                <span className="text-xs text-default-600 truncate">{ax.title}</span>
-                <span className="flex gap-0.5">
-                  {[1, 2, 3, 4].map((l) => (
-                    <span key={l} className={`h-1.5 w-4 rounded-full ${f.maturity[ax.id] >= l ? 'bg-primary' : 'bg-default-200'}`} />
-                  ))}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-        <div>
-          <div className="text-xs text-default-500 mb-1.5">Проблемы</div>
-          {selected.length ? (
-            <ul className="space-y-1">
-              {selected.map((p) => (
-                <li key={p.id} className="flex items-start gap-1.5 group">
-                  <KindIcon kind="problem" size={13} className="mt-0.5" />
-                  <button className="text-left flex-1 hover:text-primary leading-snug" onClick={() => openCard(p.id)}>
-                    {p.data.title.split(' — ')[0]}
-                  </button>
-                  <button aria-label="Убрать" className="opacity-0 group-hover:opacity-100 text-default-400" onClick={() => toggle('problems', p.id)}>
-                    <X size={13} />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <button className="text-xs text-primary" onClick={() => f.situation.trim() && setTab('problems')}>
-              Подобрать проблемы →
-            </button>
-          )}
-          {f.questions.length > 0 && <div className="text-xs text-default-500 mt-1.5">Вопросов отмечено: {f.questions.length}</div>}
-        </div>
-        <div>
-          <div className="text-xs text-default-500 mb-1.5">Выбранный путь</div>
-          {approach ? (
-            <div className="space-y-2">
-              <button className="flex items-start gap-1.5 text-left hover:text-primary leading-snug" onClick={() => openCard(approach.id)}>
-                <KindIcon kind="approach" size={13} className="mt-0.5" />
-                {approach.data.title.split(' — ')[0]}
-              </button>
-              <div className="flex items-center gap-2">
-                <Progress aria-label="Регламент" size="sm" value={planTotal ? (planDone / planTotal) * 100 : 0} className="flex-1" />
-                <span className="text-[11px] text-default-400 tabular">
-                  {planDone}/{planTotal}
-                </span>
-              </div>
-            </div>
-          ) : (
-            <span className="text-default-400 text-xs">не выбран</span>
-          )}
-        </div>
-        {unanswered.length > 0 && (
-          <div className="rounded-medium bg-warning-50 text-warning-700 text-xs p-3">
-            Без ответа {unanswered.length} {unanswered.length === 1 ? 'вопрос' : 'вопроса'} уточнения — они попадут в регламент как вопросы заказчику.
-          </div>
-        )}
-      </div>
-    </aside>
-  );
-}
-
-/* ---------- Экспорт ---------- */
-
-// Состояние разбора прячется в комментарий в конце файла, чтобы разбор можно было продолжить.
