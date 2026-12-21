@@ -37,6 +37,8 @@ jobs:
         run: npm run test:cite
       - name: Подбор проблем
         run: npm run test:match
+      - name: Откат на 0.5
+        run: npm run test:rollback
       - name: Тест-фиксатор
         run: npx vite build && xvfb-run -a node tests/golden.mjs
       - name: Черновик не теряется
