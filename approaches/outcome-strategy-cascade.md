@@ -61,7 +61,7 @@ status: draft
 - Ордоньес 2009, с. 4 — постановку целей «over-prescribed»; узость исследовательских парадигм — с. 19; в сложных задачах — цели обучения, с. 14–15.
 - Керр 1975 — награда за одно при надежде на другое; страницы в [metrics-as-target](../problems/metrics-as-target.md).
 - Седдон 2003, с. 91–102 — о произвольных числовых целях; см. [targets-to-process-data](targets-to-process-data.md).
-- Деминг 1982 — причина результата в системе, а не в человеке; о противовесах целям; страницы в [system-before-person](system-before-person.md) и [balancing-counter-metrics](balancing-counter-metrics.md).
+- Деминг 1982 — причина результата в системе, а не в человеке; страницы в [system-before-person](system-before-person.md); о противовесах целям см. [balancing-counter-metrics](balancing-counter-metrics.md).
 - Доэрр 2018, с. 81 — врезка Майка Ли (MyFitnessPal): у каждой OKR один владелец, «co-ownership weakens accountability»; сам Доэрр пишет о коллективной ответственности команды при ключевых результатах, закреплённых за людьми (с. 162, 210).
 
 ## Как я его адаптирую
