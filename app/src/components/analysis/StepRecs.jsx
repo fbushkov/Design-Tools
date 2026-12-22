@@ -9,7 +9,8 @@ export function RecCard({ r, f, set, byId, citeIndex, onChosen, lead }) {
   const { approach: a, refs, fit, stage, itOnly } = r;
   const s = sections(a.body);
   const pro = (a.data.sources || []).map((id) => byId.get(id)?.data.cite).filter(Boolean);
-  const contra = citesIn(s['Где ломается'], citeIndex)
+  // «Спорят и уточняют»: источники из «Где ломается» и из списка смежных и спорных (с 22.12.2026 сравнения авторов живут там).
+  const contra = [...new Set([...citesIn(s['Где ломается'], citeIndex), ...citesIn(s['Смежные и спорные источники'], citeIndex)])]
     .map((id) => byId.get(id)?.data.cite)
     .filter(Boolean);
   const chosen = f.approach === a.id;
@@ -78,12 +79,13 @@ export function RecCard({ r, f, set, byId, citeIndex, onChosen, lead }) {
         </div>
       </div>
       <Accordion isCompact variant="light" itemClasses={{ title: 'text-xs text-default-600', trigger: 'py-2 px-4' }} className="px-0 border-t border-default-100">
-        <AccordionItem key="more" aria-label="Подробнее" title="Подробнее: когда работает, на каких стадиях, где ломается">
+        <AccordionItem key="more" aria-label="Подробнее" title="Подробнее: когда работает, на каких стадиях, где ломается, кто ещё об этом">
           <div className="px-4 pb-3 space-y-3">
             {[
               ['Когда работает', s['Когда работает']],
               ['На каких стадиях', s['На каких стадиях']],
               ['Где ломается', s['Где ломается']],
+              ['Смежные и спорные источники', s['Смежные и спорные источники']],
             ]
               .filter(([, t]) => t)
               .map(([h, t]) => (
