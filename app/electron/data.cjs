@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const matter = require('gray-matter');
 const { checkText, withFingerprint, copyName, COPY_RE } = require('./fingerprint.cjs');
+const { writeFileSafe } = require('./files.cjs');
 
 // Файлы базы и библиотеки читаются с переводами строк LF. Git для Windows по умолчанию выкачивает
 // их с CRLF (core.autocrlf), а разбор карточек ищет разделы и пункты по \n: без приведения из
@@ -214,7 +215,9 @@ function mapByChapter(libDir, id, n, title) {
 
 // Страница книги. Если в тексте нет меток страниц, книга открывается по главам.
 // chapter — номер главы из ссылки «гл. N» (или порядковый номер раздела со знаком минус, для перелистывания).
-function bookPage(libDir, id, page, chapter) {
+// firstPage — печатный номер первой страницы PDF (`first_page` источника). У журнальных статей ссылки и карта идут
+// по журналу (с. 775–778), а метки в тексте — по PDF (1–4).
+function bookPage(libDir, id, page, chapter, firstPage) {
   if (!libDir) return { ok: false, error: 'Не указана папка библиотеки Design-tools-library.' };
   const book = loadBook(libDir, id);
   if (!book) return { ok: false, error: `В библиотеке нет текста md/${id}.md.` };
@@ -253,37 +256,41 @@ function bookPage(libDir, id, page, chapter) {
     };
   }
 
+  const shift = Number(firstPage) > 1 ? Number(firstPage) - 1 : 0; // дальше все номера печатные
+  const order = book.order.map((x) => x + shift);
   let p = Number(page);
   let note = '';
   let byChapter = [];
   if (!p && chapter) {
     byChapter = mapByChapter(libDir, id, Number(chapter));
-    if (book.chapterPage.has(Number(chapter))) p = book.chapterPage.get(Number(chapter));
+    if (book.chapterPage.has(Number(chapter))) p = book.chapterPage.get(Number(chapter)) + shift;
     else {
       // Заголовок главы в тексте не распознан — берём первую страницу из заголовка раздела карты.
       const first = (byChapter[0] || '').split('\n')[0].match(/с\.\s*(\d+)/);
-      p = first ? Number(first[1]) : book.order[0];
+      p = first ? Number(first[1]) : order[0];
       if (!first) note = `Начало главы ${chapter} в тексте не найдено — открыта первая страница книги.`;
     }
   }
   const requested = p;
-  if (!book.pages.has(p)) {
+  if (!order.includes(p)) {
     // ближайшая существующая страница
-    p = book.order.reduce((best, x) => (Math.abs(x - p) < Math.abs(best - p) ? x : best), book.order[0]);
+    p = order.reduce((best, x) => (Math.abs(x - p) < Math.abs(best - p) ? x : best), order[0]);
   }
-  const i = book.order.indexOf(p);
+  const i = order.indexOf(p);
   return {
     ok: true,
     mode: 'pages',
     id,
     page: p,
     requested,
+    printed: shift > 0,
+    range: [order[0], order[order.length - 1]],
     chapter: !page && chapter ? Number(chapter) : null,
     note,
-    text: cleanPage(book.pages.get(p) || ''),
-    prev: i > 0 ? book.order[i - 1] : null,
-    next: i < book.order.length - 1 ? book.order[i + 1] : null,
-    total: book.order.length,
+    text: cleanPage(book.pages.get(p - shift) || ''),
+    prev: i > 0 ? order[i - 1] : null,
+    next: i < order.length - 1 ? order[i + 1] : null,
+    total: order.length,
     map: byChapter.length ? byChapter : mapSections(libDir, id, p),
   };
 }
@@ -359,7 +366,7 @@ function keepFields(oldRaw, nextRaw, keys) {
 // Если файл с прошлого сохранения правили вне программы (отпечаток не совпал), он не перезаписывается
 // молча: возвращается conflict с названиями разделов. С force: true файл с правками сначала
 // копируется рядом как «<имя>.правка-ГГГГ-ММ-ДД.md», затем записывается разбор (ADR-2).
-function saveAnalysis(libDir, filename, content, overwrite, { force = false } = {}) {
+function saveAnalysis(libDir, filename, content, overwrite, { force = false, keepCopy = false } = {}) {
   try {
     const dir = analysesDir(libDir);
     let name = safeName(filename);
@@ -374,15 +381,26 @@ function saveAnalysis(libDir, filename, content, overwrite, { force = false } = 
     if (overwrite && fs.existsSync(file)) {
       const old = fs.readFileSync(file, 'utf8');
       const check = checkText(old);
-      if (check.state === 'changed') {
-        if (!force) return { ok: false, conflict: true, name, ...check };
+      if (check.state === 'changed' && !force) return { ok: false, conflict: true, name, ...check };
+      // keepCopy: в файле более новая версия, записанная программой, — она тоже остаётся копией.
+      if (check.state === 'changed' || keepCopy) {
         copy = copyName(name, (n) => fs.existsSync(path.join(dir, n)));
-        fs.writeFileSync(path.join(dir, copy), old, 'utf8');
+        writeFileSafe(path.join(dir, copy), old);
       }
       text = keepFields(old, content, ['date', 'outcome', 'case']);
     }
-    fs.writeFileSync(file, withFingerprint(text), 'utf8');
+    writeFileSafe(file, withFingerprint(text));
     return { ok: true, file, name, copy };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+}
+
+// Текст файла разбора как есть сейчас: перед сохранением программа сверяет, та ли это версия, с которой начинали.
+function readAnalysis(libDir, filename) {
+  try {
+    const file = path.join(analysesDir(libDir), safeName(filename));
+    return { ok: true, text: fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null };
   } catch (e) {
     return { ok: false, error: e.message };
   }
@@ -419,11 +437,11 @@ function updateAnalysisMeta(libDir, filename, patch) {
     const file = path.join(analysesDir(libDir), safeName(filename));
     const next = patchHeader(fs.readFileSync(file, 'utf8'), patch);
     if (next === null) return { ok: false, error: 'В файле нет шапки с полями — поправить её автоматически нельзя.' };
-    fs.writeFileSync(file, next, 'utf8');
+    writeFileSafe(file, next);
     return { ok: true };
   } catch (e) {
     return { ok: false, error: e.message };
   }
 }
 
-module.exports = { loadBase, bookPage, clearBookCache, saveAnalysis, deleteAnalysis, updateAnalysisMeta, patchHeader, keepFields };
+module.exports = { loadBase, bookPage, clearBookCache, readAnalysis, saveAnalysis, deleteAnalysis, updateAnalysisMeta, patchHeader, keepFields };

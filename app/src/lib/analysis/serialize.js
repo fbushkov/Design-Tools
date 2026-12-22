@@ -1,5 +1,6 @@
 // Запись разбора в файл: Markdown для чтения и скрытая копия состояния для «Продолжить».
 import { goalGroups } from './derive.js';
+import { localDay } from '../date.js';
 
 // Скрытая копия состояния в конце файла. Два вида (ADR-3):
 // - base64 одной строкой: <!-- dt-state:… --> — пишут 0.3–0.6;
@@ -36,7 +37,7 @@ export const TEXT_RE = /^\[dt-text\]: # \(([0-9a-f]{64}) ([A-Za-z0-9_-]*)\)[ \t]
 export const stripState = (text) => (text || '').replace(new RegExp(TEXT_RE.source, 'gm'), '').replace(STATE_JSON_RE, '').replace(STATE_RE, '');
 
 export function toMarkdown(f, { selected, questions, approach, intakeQs }, { forClient } = {}) {
-  const date = new Date().toISOString().slice(0, 10);
+  const date = localDay();
   const cats = [...new Set(selected.flatMap((p) => [].concat(p.data.category || [])).concat(f.categories))];
   const out = [];
   if (!forClient) {

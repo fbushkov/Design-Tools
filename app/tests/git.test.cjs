@@ -90,6 +90,57 @@ const check = (name, cond, extra = '') => {
   check('конфликт: файл пользователя цел', fs.readFileSync(path.join(user, 'analyses/2026-01-02-b.md'), 'utf8') === 'правка пользователя');
   check('конфликт: репозиторий не застрял в rebase', !fs.existsSync(path.join(user, '.git', 'rebase-merge')) && !fs.existsSync(path.join(user, '.git', 'rebase-apply')));
 
+  // Аудит 0.6, № 1: разбор сохранён, но не отправлен (в коммитах его нет), а в GitHub этот же файл изменился.
+  // Раньше обновление сообщало об успехе, в файле оставались метки конфликта, и отправка публиковала их.
+  for (const [name, isNew] of [['analyses/разбор-клиента.md', false], ['analyses/новый-с-двух-сторон.md', true]]) {
+    const rem = path.join(root, `c${isNew ? 2 : 1}.git`);
+    sh(root, 'init', '--bare', '-b', 'main', rem);
+    const [a, b] = ['a', 'b'].map((x) => path.join(root, `c${isNew ? 2 : 1}-${x}`));
+    const id = ['-c', 'user.name=c', '-c', 'user.email=c@x'];
+    sh(root, 'clone', rem, a);
+    write(a, isNew ? 'analyses/README.md' : name, 'строка 1\nстрока 2\n');
+    sh(a, 'add', '-A');
+    sh(a, ...id, 'commit', '-m', 'init');
+    sh(a, 'push', '-u', 'origin', 'main');
+    sh(root, 'clone', rem, b);
+    write(a, name, 'строка 1\nс другого компьютера\n');
+    sh(a, 'add', '-A');
+    sh(a, ...id, 'commit', '-m', 'другой компьютер');
+    sh(a, 'push');
+    const mine = 'строка 1\nмоя неотправленная правка\n';
+    write(b, name, mine);
+    const what = isNew ? 'новый файл с двух сторон' : 'неотправленная правка';
+    p = await pullAll([b]);
+    check(`${what}: обновление не сообщает об успехе и называет файл`, !p.ok && p.message.includes(path.basename(name)), p.message);
+    check(`${what}: файл байт в байт прежний`, fs.readFileSync(path.join(b, name), 'utf8') === mine, fs.readFileSync(path.join(b, name), 'utf8'));
+    check(`${what}: в git нет спрятанной копии`, sh(b, 'stash', 'list') === '');
+    await pushAnalyses(b, 'тест');
+    check(`${what}: метки конфликта не попали в GitHub`, !/<<<<<<</.test(sh(rem, 'show', `main:${name}`)));
+  }
+  // Файл, испорченный прежней версией программы, отправить нельзя.
+  write(claude, 'analyses/2026-01-09-z.md', 'строка');
+  sh(claude, 'add', '-A');
+  sh(claude, 'commit', '-m', 'z');
+  sh(claude, 'push');
+  const fresh = path.join(root, 'fresh');
+  sh(root, 'clone', remote, fresh);
+  write(fresh, 'analyses/2026-01-09-z.md', '<<<<<<< Updated upstream\nстрока\n=======\nправка\n>>>>>>> Stashed changes\n');
+  r = await pushAnalyses(fresh, 'тест');
+  check('файл с метками конфликта не отправляется', !r.ok && /метки конфликта/.test(r.message) && /Z|z/.test(r.message), r.message);
+  check('файл с метками конфликта не попал в коммиты', !/<<<<<<</.test(sh(fresh, 'show', 'HEAD:analyses/2026-01-09-z.md')));
+  // Правки в разных файлах по-прежнему не мешают обновлению.
+  write(claude, 'maps/new-map.md', 'карта');
+  sh(claude, 'add', '-A');
+  sh(claude, 'commit', '-m', 'карта');
+  sh(claude, 'push');
+  write(fresh, 'analyses/2026-01-09-z.md', 'моя правка');
+  p = await pullAll([fresh]);
+  check('правка другого файла не мешает обновлению и сохраняется', p.ok && p.changed && fs.existsSync(path.join(fresh, 'maps/new-map.md')) && fs.readFileSync(path.join(fresh, 'analyses/2026-01-09-z.md'), 'utf8') === 'моя правка', p.message + '\n' + p.log);
+  // Временный файл, оставшийся после сбоя записи, в GitHub не уходит.
+  write(fresh, 'analyses/2026-01-09-z.md.123.dt-tmp', 'обрывок');
+  r = await pushAnalyses(fresh, 'тест');
+  check('временный файл записи не отправлен', r.ok && !/dt-tmp/.test(sh(fresh, 'ls-tree', '-r', '--name-only', 'HEAD')), r.message);
+
   // База: служебный app/package-lock.json изменён у пользователя (npm install) и в GitHub — обновление проходит.
   const baseRemote = path.join(root, 'base.git');
   sh(root, 'init', '--bare', '-b', 'main', baseRemote);

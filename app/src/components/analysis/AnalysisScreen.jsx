@@ -1,8 +1,11 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Button, addToast, Tooltip, Switch } from '@heroui/react';
 import { ArrowRight, ArrowLeft, Save, Plus, Copy, Check, FlaskConical, PanelRightClose, PanelRightOpen } from 'lucide-react';
 import { useApp } from '../../state.jsx';
 import { scoreProblems, rankApproaches, slug } from '../../lib/base.js';
+import { localDay } from '../../lib/date.js';
+import { isOtherVersion } from '../../lib/analysis/version.js';
 import { makeDraft } from '../../lib/analysis/model.js';
 import { readDraft, saveCurrentDraft, removeDraft, keyOf, NEW } from '../../lib/analysis/drafts.js';
 import { editSummary } from '../../lib/analysis/textcheck.js';
@@ -11,6 +14,7 @@ import { planFromBase, planDiff } from '../../lib/analysis/plan.js';
 import { isExtraQuestion, isAiSituation, intakeQuestions, queryOf, diagQuestions, withAiMatch, aiContext } from '../../lib/analysis/derive.js';
 import { toMarkdown } from '../../lib/analysis/serialize.js';
 import { reducer, planSwitchKind, needsPlanSwitch } from '../../lib/analysis/reducer.js';
+import { syncMarks } from '../../lib/analysis/marks.js';
 import { STEPS } from './labels.js';
 import { Summary } from './Summary.jsx';
 import { StepRecs } from './StepRecs.jsx';
@@ -45,14 +49,16 @@ export default function AnalysisScreen() {
     });
   // Черновик пишется под ключом своего разбора (план 0.6, этап 5; Ц7). Запись синхронная: ключ берётся
   // из того же состояния, что и содержимое, поэтому черновик не может попасть под чужой ключ.
-  useEffect(() => saveCurrentDraft(f), [f]);
+  // Если записать не удалось (нет места), это видно в шапке: иначе человек считал бы работу сохранённой.
+  const [draftOk, setDraftOk] = useState(true);
+  useEffect(() => setDraftOk(saveCurrentDraft(f)), [f]);
   // Копия открытого черновика для отката на 0.5 — при уходе с экрана и при закрытии окна.
   const fNow = useRef(f);
   useEffect(() => {
     fNow.current = f;
   });
   useEffect(() => {
-    const flush = () => saveCurrentDraft(fNow.current, undefined, { mirror: true });
+    const flush = () => void saveCurrentDraft(fNow.current, undefined, { mirror: true });
     window.addEventListener('beforeunload', flush);
     return () => {
       window.removeEventListener('beforeunload', flush);
@@ -84,6 +90,21 @@ export default function AnalysisScreen() {
   const recs = useMemo(() => rankApproaches(base, selected, query, f.maturity, { offer: f.offer }), [base, selected, query, f.maturity, f.offer]);
   const approach = byId.get(f.approach);
   const questions = useMemo(() => diagQuestions(selected), [selected]);
+  // Отметки сверяются с карточками по тексту вопроса: после обновления базы номер строки мог сдвинуться (ADR-6).
+  useEffect(() => {
+    const r = syncMarks(f, byId);
+    if (r.f === f) return;
+    dispatch({ type: 'syncMarks', byId });
+    if (r.lost.length)
+      addToast({
+        title: 'Часть отмеченного убрана из базы',
+        description: `${r.lost.map((x) => `«${x.length > 90 ? x.slice(0, 90) + '…' : x}»`).join(', ')}. Отметки сняты, пункты регламента остались.`,
+        color: 'warning',
+        timeout: 15000,
+      });
+    else if (r.moved) addToast({ title: 'Карточки базы изменились', description: 'Отметки перенесены на те же вопросы под новыми номерами. Сохраните разбор.', color: 'default' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [byId, f.questions, f.goals, f.plan, f.planStash]);
   // Регламент хранится в самом разборе и редактируется; из базы собирается при выборе подхода.
   // При смене подхода прежний регламент откладывается и возвращается, если подход выбрать снова.
   // Правило смены — чистая функция switchPlan (reducer.js); здесь только сборка свежего регламента и сообщение.
@@ -119,16 +140,36 @@ export default function AnalysisScreen() {
     return aiContext(cur, rest);
   }, []);
 
-  const save = useCallback(async () => {
+  // Пока идёт запись или открыт вопрос о ней, повторное «Сохранить» не начинается: у нового разбора ещё нет
+  // имени файла, и вторая запись создала бы второй файл (аудит 0.6, № 4).
+  const saving = useRef(false);
+  const saveNow = useCallback(async () => {
     if (!f.situation.trim()) {
       addToast({ title: 'Нечего сохранять', description: 'Опишите ситуацию на первом шаге.', color: 'warning' });
       return;
     }
-    const name = f.file || `${new Date().toISOString().slice(0, 10)}-${slug(f.title)}.md`;
+    const name = f.file || `${localDay()}-${slug(f.title)}.md`;
     const stamp = { savedSig: sigOf(f), savedAt: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) };
     // В файл состояние пишется уже с отпечатком: при «Продолжить» разбор откроется как сохранённый.
     const md = toMarkdown({ ...f, ...stamp, file: f.file || name }, { selected, questions, approach, intakeQs });
-    let r = await window.dt.saveAnalysis(name, md, !!f.file);
+    // В файле другая версия этого разбора: её записала программа, например на другом компьютере.
+    let opts;
+    if (f.file) {
+      const now = await window.dt.readAnalysis(f.file);
+      if (now.ok && isOtherVersion(now.text, f)) {
+        const yes = await ask({
+          title: 'В библиотеке другая версия разбора',
+          text: 'Пока вы работали с этим черновиком, файл разбора обновился: его сохранили на другом компьютере или вернули из GitHub. Сохранить вашу версию? Версия из библиотеки останется рядом копией — ничего не пропадёт.',
+          action: 'Сохранить мою, копию оставить',
+        });
+        if (!yes) {
+          addToast({ title: 'Разбор не сохранён', description: 'В библиотеке осталась версия из файла, ваши правки — в черновике.', color: 'default' });
+          return;
+        }
+        opts = { force: true, keepCopy: true };
+      }
+    }
+    let r = await window.dt.saveAnalysis(name, md, !!f.file, opts);
     // Файл с прошлого сохранения правили вне программы: без вопроса он не перезаписывается (ADR-2).
     if (!r.ok && r.conflict) {
       const yes = await ask({
@@ -146,16 +187,26 @@ export default function AnalysisScreen() {
       // Новый разбор получил файл: его черновик теперь под ключом файла, место нового освобождается.
       if (!f.file) removeDraft(NEW);
       // Если за время записи разбор успели поправить, отпечаток не совпадёт и статус останется «не сохранено».
-      dispatch({ type: 'saved', file: r.name, ...stamp });
+      // flushSync: следующее «Сохранить» должно уже видеть имя файла.
+      flushSync(() => dispatch({ type: 'saved', file: r.name, ...stamp }));
       reload(); // чтобы разбор сразу появился в «Моих разборах»
     }
     addToast({
       title: r.ok ? 'Разбор сохранён' : 'Не удалось сохранить',
-      description: r.ok ? `analyses/${r.name}${r.copy ? ` · файл с правками: analyses/${r.copy}` : ''}` : r.error,
+      description: r.ok ? `analyses/${r.name}${r.copy ? ` · прежний файл: analyses/${r.copy}` : ''}` : r.error,
       color: r.ok ? 'success' : 'danger',
       ...(r.copy ? { timeout: 12000 } : {}),
     });
   }, [f, selected, questions, approach, intakeQs, reload, ask]);
+  const save = useCallback(async () => {
+    if (saving.current) return;
+    saving.current = true;
+    try {
+      await saveNow();
+    } finally {
+      saving.current = false;
+    }
+  }, [saveNow]);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -195,6 +246,13 @@ export default function AnalysisScreen() {
             className="w-full bg-transparent outline-none text-xl font-semibold tracking-tight placeholder:text-default-300 rounded-medium -mx-2 px-2 py-0.5 hover:bg-default-100 focus:bg-default-100 transition-colors"
           />
           <div className="text-xs text-default-500 mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
+            {!draftOk && (
+              <Tooltip content="На этом компьютере кончилось место для черновиков. Нажмите «Сохранить», чтобы не потерять работу, и удалите ненужные черновики в «Моих разборах»." delay={300} className="max-w-xs">
+                <span role="alert" className="text-danger font-medium whitespace-nowrap">
+                  Черновик не записывается — сохраните разбор
+                </span>
+              </Tooltip>
+            )}
             {dirty ? (
               <Tooltip content="Черновик хранится на этом компьютере и не пропадёт при закрытии. В библиотеку и в GitHub он попадёт после «Сохранить»." delay={300} className="max-w-xs">
                 <span className="flex items-center gap-1.5 text-warning-600 font-medium whitespace-nowrap">

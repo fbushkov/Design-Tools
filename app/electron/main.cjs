@@ -1,9 +1,10 @@
 const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
-const { loadBase, bookPage, clearBookCache, saveAnalysis, deleteAnalysis, updateAnalysisMeta } = require('./data.cjs');
+const { loadBase, bookPage, clearBookCache, readAnalysis, saveAnalysis, deleteAnalysis, updateAnalysisMeta } = require('./data.cjs');
 const ai = require('./ai.cjs');
 const { git, hasGit, pullAll, pushAnalyses, NO_GIT } = require('./git.cjs');
+const { writeFileSafe } = require('./files.cjs');
 const log = require('./log.cjs');
 
 const REPOS = {
@@ -40,7 +41,7 @@ function readSettings() {
 
 function writeSettings(s) {
   fs.mkdirSync(path.dirname(settingsFile()), { recursive: true });
-  fs.writeFileSync(settingsFile(), JSON.stringify(s, null, 2));
+  writeFileSafe(settingsFile(), JSON.stringify(s, null, 2));
 }
 
 async function setupRepos(parentDir, branch) {
@@ -111,7 +112,8 @@ ipcMain.handle('base:load', () => {
   clearBookCache(); // файлы могли измениться: текст книг читается заново
   return { ...loadBase(s.baseDir, s.libDir), lastPull: s.lastPull || '' };
 });
-ipcMain.handle('book:page', (_e, id, page, chapter) => bookPage(readSettings().libDir, id, page, chapter));
+ipcMain.handle('book:page', (_e, id, page, chapter, firstPage) => bookPage(readSettings().libDir, id, page, chapter, firstPage));
+ipcMain.handle('analysis:read', (_e, filename) => readAnalysis(readSettings().libDir, filename));
 ipcMain.handle('analysis:save', (_e, filename, content, overwrite, opts) => saveAnalysis(readSettings().libDir, filename, content, overwrite, opts || {}));
 ipcMain.handle('analysis:delete', (_e, filename) =>
   deleteAnalysis(readSettings().libDir, filename, {

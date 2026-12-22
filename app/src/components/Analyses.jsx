@@ -8,6 +8,8 @@ import { draftFor, putDraft, openDraft, dirtyDrafts, pruneDrafts, NEW } from '..
 import { makeDraft } from '../lib/analysis/model.js';
 import { sigOf, isDirty } from '../lib/analysis/sig.js';
 import { readState, stripState } from '../lib/analysis/serialize.js';
+import { marksFromFile } from '../lib/analysis/marks.js';
+import { isOtherVersion } from '../lib/analysis/version.js';
 import { editSummary, isEditedOutside } from '../lib/analysis/textcheck.js';
 
 const fmtDate = (d) => {
@@ -19,7 +21,7 @@ const titleOf = (a) => (a.body.match(/^# (.+)$/m) || [])[1] || a.file.replace(/\
 
 // Сохранённые разборы из приватной библиотеки (analyses/): просмотр, продолжение, итог, удаление.
 export default function Analyses() {
-  const { base, taxonomy, setView, reload, ask: askUser } = useApp();
+  const { base, byId, taxonomy, setView, reload, ask: askUser } = useApp();
   const [filter, setFilter] = useState('all');
   const list = useMemo(
     () => base.analyses.filter((a) => filter === 'all' || (filter === 'test' ? a.data.real === false : a.data.real !== false)),
@@ -76,7 +78,10 @@ export default function Analyses() {
   };
   const draftTitle = (d) => d.title || 'без названия';
   const toEditor = (d) => {
-    openDraft(d);
+    if (!openDraft(d)) {
+      addToast({ title: 'Не удалось открыть разбор', description: 'На этом компьютере кончилось место для черновиков. Сохраните или удалите ненужные черновики и повторите.', color: 'danger', timeout: 12000 });
+      return;
+    }
     setView('analysis');
   };
   // Открыть разбор в редакторе. Несохранённая работа в редакторе не затирается без вопроса.
@@ -85,6 +90,9 @@ export default function Analyses() {
     if (!st) return;
     const draft = makeDraft({ ...st, file: cur.file, outcome: cur.data.outcome || '', real: cur.data.real !== false, savedAt: '' });
     draft.savedSig = sigOf(draft);
+    // Разбор до 0.6-beta.2: какие вопросы были отмечены, видно по тексту файла (ADR-6). Правленому руками тексту не верим.
+    const marks = isEditedOutside(cur) ? {} : marksFromFile(cur.body, draft, byId);
+    if (Object.keys(marks).length) draft.marks = marks;
     toEditor(draft);
   };
   const cont = async () => {
@@ -102,7 +110,9 @@ export default function Analyses() {
     // Черновики других разборов не трогаются: открыть другой разбор больше ничего не стирает.
     const d = draftFor(cur.file);
     if (d && isDirty(d)) {
-      addToast({ title: 'Открыт черновик этого разбора', description: 'В нём есть изменения, которых ещё нет в библиотеке.', color: 'warning' });
+      addToast({ title: 'Открыт черновик этого разбора', description: isOtherVersion(cur.body, d)
+          ? 'В нём есть изменения, которых нет в библиотеке. Файл разбора с тех пор обновился — при сохранении программа спросит, что делать.'
+          : 'В нём есть изменения, которых ещё нет в библиотеке.', color: 'warning' });
       toEditor(d);
       return;
     }

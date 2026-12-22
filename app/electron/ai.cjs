@@ -2,6 +2,7 @@
 // зашифрованные средствами системы (Electron safeStorage).
 const fs = require('fs');
 const path = require('path');
+const { writeFileSafe } = require('./files.cjs');
 const { app, safeStorage } = require('electron');
 const Anthropic = require('@anthropic-ai/sdk').default;
 const { betaJSONSchemaOutputFormat } = require('@anthropic-ai/sdk/helpers/beta/json-schema');
@@ -32,7 +33,7 @@ function readJSON(f, fallback) {
 }
 function writeJSON(f, v) {
   fs.mkdirSync(path.dirname(f), { recursive: true });
-  fs.writeFileSync(f, JSON.stringify(v, null, 2));
+  writeFileSafe(f, JSON.stringify(v, null, 2));
 }
 
 function config() {

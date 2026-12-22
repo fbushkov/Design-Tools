@@ -139,6 +139,8 @@ for (const n of names) {
   check(`${n}: подпись`, () => assert.equal(v05.sigOf(d05), sigOf(d06)));
   // Черновик новой версии в ключе 0.5 (зеркало): после отката 0.5 видит его чистым, а правку — правкой.
   d06.savedSig = sigOf(d06);
+  // Поле marks (ADR-6) 0.5 не знает: в зеркале его нет, иначе черновик выглядел бы изменённым.
+  d06.marks = { 'q:x#0': 'текст вопроса' };
   const s = store();
   saveCurrentDraft(d06, s, { mirror: true });
   globalThis.localStorage = s;

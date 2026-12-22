@@ -22,6 +22,8 @@
     "test:draft": "vite build && node tests/draft.mjs",
     "test:textedit": "vite build && node tests/textedit.mjs",
     "test:drafts": "vite build && node tests/drafts.mjs",
+    "test:saving": "vite build && node tests/saving.mjs",
+    "test:marks": "vite build && node tests/marks.mjs",
     "test:rollback": "node tests/rollback.mjs"
   },
   "build": {

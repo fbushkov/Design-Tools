@@ -12,6 +12,7 @@
 // Строка отпечатка стоит отдельной строкой перед скрытой копией состояния, поэтому 0.5 находит
 // состояние по-прежнему (её регулярное выражение — только для строки dt-state, цель Ц3).
 const crypto = require('crypto');
+const { localDay } = require('./files.cjs');
 
 const TEXT_RE = /^\[dt-text\]: # \(([0-9a-f]{64}) ([A-Za-z0-9_-]*)\)[ \t]*(?:\r?\n)?/m;
 // Те же выражения, что в src/lib/analysis/serialize.js (совпадение проверяет модульный тест).
@@ -108,7 +109,7 @@ function checkText(raw) {
 const COPY_RE = /\.правка-\d{4}-\d{2}-\d{2}(?:-\d+)?\.md$/;
 function copyName(name, exists, date = new Date()) {
   const base = name.replace(/\.md$/, '');
-  const day = date.toISOString().slice(0, 10);
+  const day = localDay(date);
   let n = `${base}.правка-${day}.md`;
   for (let i = 2; exists(n); i++) n = `${base}.правка-${day}-${i}.md`;
   return n;

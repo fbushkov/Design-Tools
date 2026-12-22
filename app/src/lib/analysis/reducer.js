@@ -1,6 +1,7 @@
 // Все изменения разбора — именованные действия одной чистой функции (ADR-5).
 // Экран только отправляет действия (dispatch) и показывает результат; правила изменения данных — здесь.
 import { planTouched } from './plan.js';
+import { syncMarks } from './marks.js';
 
 // Смена подхода: регламент с ручной работой откладывается по своему подходу,
 // по новому подходу возвращается отложенный регламент или ставится свежий из базы.
@@ -35,6 +36,9 @@ export function reducer(s, a) {
       return { ...s, plan: { ...a.fn(s.plan), edited: true } };
     case 'switchPlan':
       return switchPlan(s, a.approachId, a.fresh);
+    // Сверить отметки с карточками базы по тексту вопросов (ADR-6).
+    case 'syncMarks':
+      return syncMarks(s, a.byId).f;
     // Записан в библиотеку: имя файла и отпечаток на момент записи.
     case 'saved':
       return { ...s, file: a.file, savedSig: a.savedSig, savedAt: a.savedAt };

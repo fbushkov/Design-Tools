@@ -19,7 +19,7 @@ export default function PageModal() {
     if (!page) return;
     setData(null);
     let alive = true;
-    window.dt.bookPage(page.id, page.page, page.chapter).then((d) => {
+    window.dt.bookPage(page.id, page.page, page.chapter, byId.get(page.id)?.data.first_page).then((d) => {
       if (!alive) return;
       setData(d);
       setJump(String(d?.page || page.page || ''));
@@ -51,7 +51,7 @@ export default function PageModal() {
     ? ''
     : chapters
       ? data.title
-      : `Страница ${data.page} по PDF${data.chapter ? ` · начало главы ${data.chapter}` : ''}`;
+      : `Страница ${data.page} по ${data.printed ? 'журналу' : 'PDF'}${data.chapter ? ` · начало главы ${data.chapter}` : ''}`;
 
   return (
     <Modal isOpen={!!page} onClose={() => setPage(null)} size="4xl" scrollBehavior="inside" backdrop="blur">
@@ -129,7 +129,7 @@ export default function PageModal() {
                 >
                   <Input aria-label="Перейти к странице" size="sm" className="w-20" value={jump} onValueChange={setJump} classNames={{ input: 'text-center tabular' }} />
                 </form>
-                <span className="text-xs text-default-400 tabular whitespace-nowrap">из {data?.total ?? '…'}</span>
+                <span className="text-xs text-default-400 tabular whitespace-nowrap">{data?.printed ? `из ${data.range[0]}–${data.range[1]}` : `из ${data?.total ?? '…'}`}</span>
               </>
             )}
             <Button size="sm" variant="flat" isIconOnly aria-label={chapters ? 'Следующий раздел' : 'Следующая страница'} isDisabled={!data?.next} onPress={() => go(data.next)}>

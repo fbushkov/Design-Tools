@@ -12,6 +12,7 @@
 // Черновик, в котором нет ничего сверх файла, удаляется при уборке — кроме открытого в редакторе.
 import { makeDraft } from './model.js';
 import { isDirty } from './sig.js';
+import { withoutMarks } from './marks.js';
 
 const PREFIX = 'dt-draft:';
 const CURRENT = 'dt-draft-current';
@@ -83,13 +84,24 @@ export const draftFor = (file, store = local()) => parse(get(store, PREFIX + `fi
 
 // Запись из редактора: черновик под своим ключом, он же становится открытым.
 // На каждую правку — одна запись; ключ открытого пишется, только когда меняется.
+// Возвращает false, если записать не удалось: экран обязан сказать об этом (аудит 0.6, № 7).
 // Копию для 0.5 (mirror: true) редактор пишет при уходе с экрана и закрытии окна, а не на каждую букву.
 export function saveCurrentDraft(f, store = local(), { mirror = false } = {}) {
   migrateDrafts(store);
   const json = JSON.stringify(f);
-  put(store, PREFIX + keyOf(f), json);
+  const key = PREFIX + keyOf(f);
+  // Не хватило места — освобождаем его от черновиков, в которых нет ничего сверх файла, и пробуем ещё раз.
+  // Копия для 0.5 повторяет черновик, при нехватке места она тоже лишняя.
+  let ok = put(store, key, json);
+  if (!ok) {
+    pruneDrafts(store);
+    drop(store, LEGACY);
+    ok = put(store, key, json);
+  }
+  if (!ok) return false;
   if (get(store, CURRENT) !== keyOf(f)) put(store, CURRENT, keyOf(f));
-  if (mirror) put(store, LEGACY, json);
+  if (mirror) put(store, LEGACY, JSON.stringify(withoutMarks(f)));
+  return true;
 }
 
 // Записать черновик, не открывая его (правки из «Моих разборов»: итог, удаление файла).
@@ -97,13 +109,14 @@ export function putDraft(f, store = local()) {
   migrateDrafts(store);
   const json = JSON.stringify(f);
   put(store, PREFIX + keyOf(f), json);
-  if (get(store, CURRENT) === keyOf(f)) put(store, LEGACY, json);
+  if (get(store, CURRENT) === keyOf(f)) put(store, LEGACY, JSON.stringify(withoutMarks(f)));
 }
 
-// Открыть черновик в редакторе (при следующем показе экрана разбора).
+// Открыть черновик в редакторе (при следующем показе экрана разбора). false — открыть не удалось.
 export function openDraft(f, store = local()) {
-  saveCurrentDraft(f, store, { mirror: true });
-  pruneDrafts(store);
+  const ok = saveCurrentDraft(f, store, { mirror: true });
+  if (ok) pruneDrafts(store);
+  return ok;
 }
 
 export function removeDraft(key, store = local()) {
