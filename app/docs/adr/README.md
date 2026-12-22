@@ -11,5 +11,6 @@
 | [ADR-3](0003-skrytaya-kopiya-sostoyaniya.md) | Скрытая копия состояния — открытый JSON, отпечаток-хеш | принято |
 | [ADR-4](0004-sredstva-proverki.md) | Средства проверки: Playwright, `node --test`, эталоны | принято |
 | [ADR-5](0005-sostoyanie-usereducer.md) | Состояние разбора — `useReducer` и два контекста | принято |
+| [ADR-6](0006-otmetki-po-tekstu.md) | Отметки привязаны к тексту вопроса, а не только к номеру строки | принято |
 
 Общий план работ — [`../plan-0.6-ekran-razbora.md`](../plan-0.6-ekran-razbora.md).
