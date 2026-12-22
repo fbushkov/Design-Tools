@@ -118,6 +118,16 @@ await win.keyboard.type('?');
 await wait(1000);
 check((await warn.count()) === 0, 'черновик снова пишется — предупреждение исчезло');
 
+// «Показать файл» выделяет в Проводнике файл этого разбора.
+await app.evaluate(({ shell }) => {
+  shell.showItemInFolder = (f) => (globalThis.__shown = f);
+});
+await win.locator('nav').getByRole('button', { name: /Мои разборы/ }).click();
+await win.locator('ul button', { hasText: title }).first().click();
+await win.getByRole('button', { name: 'Показать файл' }).click();
+await wait(400);
+check((await app.evaluate(() => globalThis.__shown)) === path.join(lib, 'analyses', NAME), '«Показать файл» открывает файл разбора');
+
 check(!errors.length, errors.length ? 'ошибки в консоли: ' + errors.join(' | ') : 'ошибок в консоли нет');
 await app.close();
 console.log(failed ? `Не пройдено: ${failed}` : 'Сохранение ничего не теряет');

@@ -3,6 +3,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('dt', {
   getSettings: () => ipcRenderer.invoke('settings:get'),
   setSettings: (s) => ipcRenderer.invoke('settings:set', s),
+  showAnalysis: (filename) => ipcRenderer.invoke('analysis:show', filename),
   pickFolder: () => ipcRenderer.invoke('dialog:folder'),
   loadBase: () => ipcRenderer.invoke('base:load'),
   bookPage: (id, page, chapter, firstPage) => ipcRenderer.invoke('book:page', id, page, chapter, firstPage),

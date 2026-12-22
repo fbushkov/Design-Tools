@@ -1,7 +1,7 @@
 {
   "name": "design-tools-app",
   "productName": "Design Tools",
-  "version": "0.6.0-beta.1",
+  "version": "0.6.0-beta.2",
   "description": "Рабочее место для разборов по базе Design Tools",
   "private": true,
   "main": "electron/main.cjs",

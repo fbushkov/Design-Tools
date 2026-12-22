@@ -118,6 +118,10 @@ export default function Analyses() {
     }
     openInEditor();
   };
+  const showFile = async () => {
+    const r = await window.dt.showAnalysis(cur.file);
+    if (!r.ok) addToast({ title: 'Не удалось показать файл', description: r.error, color: 'danger' });
+  };
   const push = async () => {
     setAsk(null);
     setBusy(true);
@@ -262,6 +266,11 @@ export default function Analyses() {
                       Продолжить
                     </Button>
                   </span>
+                </Tooltip>
+                <Tooltip content="Открыть папку analyses и выделить файл этого разбора" delay={300}>
+                  <Button size="sm" variant="flat" startContent={<FolderOpen size={14} />} onPress={showFile}>
+                    Показать файл
+                  </Button>
                 </Tooltip>
                 <Button
                   size="sm"

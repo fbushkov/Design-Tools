@@ -1,7 +1,7 @@
 const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
-const { loadBase, bookPage, clearBookCache, readAnalysis, saveAnalysis, deleteAnalysis, updateAnalysisMeta } = require('./data.cjs');
+const { loadBase, bookPage, clearBookCache, readAnalysis, analysisPath, saveAnalysis, deleteAnalysis, updateAnalysisMeta } = require('./data.cjs');
 const ai = require('./ai.cjs');
 const { git, hasGit, pullAll, pushAnalyses, NO_GIT } = require('./git.cjs');
 const { writeFileSafe } = require('./files.cjs');
@@ -115,6 +115,17 @@ ipcMain.handle('base:load', () => {
 ipcMain.handle('book:page', (_e, id, page, chapter, firstPage) => bookPage(readSettings().libDir, id, page, chapter, firstPage));
 ipcMain.handle('analysis:read', (_e, filename) => readAnalysis(readSettings().libDir, filename));
 ipcMain.handle('analysis:save', (_e, filename, content, overwrite, opts) => saveAnalysis(readSettings().libDir, filename, content, overwrite, opts || {}));
+// «Показать файл»: папка analyses в Проводнике с выделенным файлом.
+ipcMain.handle('analysis:show', (_e, filename) => {
+  try {
+    const file = analysisPath(readSettings().libDir, filename);
+    if (!file) return { ok: false, error: 'Файла нет в папке analyses. Нажмите «Обновить базу».' };
+    shell.showItemInFolder(file);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
 ipcMain.handle('analysis:delete', (_e, filename) =>
   deleteAnalysis(readSettings().libDir, filename, {
     trash: process.env.DT_NO_TRASH ? null : (f) => shell.trashItem(f),

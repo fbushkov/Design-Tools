@@ -444,4 +444,10 @@ function updateAnalysisMeta(libDir, filename, patch) {
   }
 }
 
-module.exports = { loadBase, bookPage, clearBookCache, readAnalysis, saveAnalysis, deleteAnalysis, updateAnalysisMeta, patchHeader, keepFields };
+// Полный путь к файлу разбора — для «Показать файл». Нет файла — null.
+function analysisPath(libDir, filename) {
+  const file = path.join(analysesDir(libDir), safeName(filename));
+  return fs.existsSync(file) ? file : null;
+}
+
+module.exports = { loadBase, bookPage, clearBookCache, readAnalysis, analysisPath, saveAnalysis, deleteAnalysis, updateAnalysisMeta, patchHeader, keepFields };
