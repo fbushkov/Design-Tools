@@ -4,6 +4,7 @@ title: "Ironies of Automation"
 cite: Бейнбридж 1983
 authors: [Lisanne Bainbridge]
 year: 1983
+first_page: 775
 type: paper
 language: en
 link:

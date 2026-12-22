@@ -109,41 +109,101 @@ const norm = (s) =>
 const key5 = (s) => norm(s).slice(0, 5);
 const exactKey = (s) => (norm(s).length < 3 || /\d/.test(s) ? '=' + s.toLowerCase().replace(/ё/g, 'е') : null);
 
+// Имена, по которым узнаётся источник: фамилии из cite («Эпштейн, Манцони 2006») и поле cite_also карточки
+// источника — соавторы и авторы глав, которых в cite нет («Капур», «Колмейер»).
+export function citeNames(source) {
+  const cite = String(source.data.cite || '');
+  const first = cite.split(/[\s,]/)[0];
+  const rest = [...cite.slice(first.length).matchAll(/[А-ЯЁ][а-яё][\p{L}'’-]*/gu)].map((m) => m[0]);
+  return [first, ...rest, ...[].concat(source.data.cite_also || []).map(String)].filter(Boolean);
+}
+
 export function buildCiteIndex(sources) {
   const byKey = new Map();
-  for (const s of sources) {
-    const cite = String(s.data.cite || '');
-    const surname = cite.split(/[\s,]/)[0];
-    if (!surname) continue;
-    // Короткие имена («Ли») и имена с цифрами («152-ФЗ») ищутся целым словом.
-    const k = exactKey(surname) || key5(surname);
+  const add = (k, s) => {
     if (!byKey.has(k)) byKey.set(k, []);
-    byKey.get(k).push(s);
+    if (!byKey.get(k).includes(s)) byKey.get(k).push(s);
+  };
+  for (const s of sources) {
+    add('#' + s.id, s);
+    for (const name of citeNames(s)) {
+      // Короткие имена («Ли»), сокращения («HDL») и имена с цифрами («152-ФЗ») ищутся целым словом.
+      const exact = exactKey(name) || (/^[A-ZА-ЯЁ]{3,}$/.test(name) && norm(name).length < 5 ? '=' + name.toLowerCase() : null);
+      add(exact || key5(name), s);
+      // Фамилии из трёх-четырёх букв склоняются: «у Блока», «Хиллом».
+      if (!exact && norm(name).length < 5) for (const e of SHORT_ENDINGS) add(norm(name) + e, s);
+    }
   }
   return byKey;
 }
+const SHORT_ENDINGS = ['а', 'у', 'е', 'о', 'ы', 'ом', 'ем', 'ым', 'ов'];
 
+// Источники, которым подходит слово. prev — текст перед словом: «Майк Ли» и «Майка Ли» — не Ли 2004.
+function sourcesByWord(index, w, prev = '') {
+  const low = w.toLowerCase().replace(/ё/g, 'е');
+  const exact = index.get('=' + low);
+  if (exact) return /^[а-я]{1,2}$/.test(low) && /(?:^|[^\p{L}])[А-ЯЁ][а-яё]+\s$/u.test(prev) ? null : exact;
+  if (!/^[A-ZА-ЯЁ][\p{L}'’-]{2,}$/u.test(w)) return null;
+  const k = norm(w);
+  return index.get(k.slice(0, 5)) || null;
+}
+
+function pickSource(list, text, preferIds) {
+  if (list.length === 1) return list[0].id;
+  // Несколько источников одного автора: сначала по году, затем по соавтору, затем по списку карточки.
+  const year = text.match(/(19|20)\d\d/);
+  if (year) {
+    const hit = list.find((s) => String(s.data.year) === year[0]);
+    if (hit) return hit.id;
+  }
+  const withCo = list.find((s) => /\sи\s/.test(s.data.cite) && new RegExp(String(s.data.cite).split(/\sи\s/)[1].split(' ')[0]).test(text));
+  if (withCo) return withCo.id;
+  const pref = list.find((s) => preferIds.includes(s.id));
+  if (pref) return pref.id;
+  const solo = list.find((s) => !/\sи\s/.test(s.data.cite));
+  return (solo || list[0]).id;
+}
+
+const WORD = /([A-ZА-ЯЁ0-9][\p{L}\d'’-]*)/gu;
 function resolveAuthor(index, text, preferIds) {
-  const words = [...text.matchAll(/([A-ZА-ЯЁ0-9][\p{L}\d'’-]*)/gu)].map((m) => m[1]);
-  for (const w of words) {
-    const exact = index.get('=' + w.toLowerCase().replace(/ё/g, 'е'));
-    const list = exact || (/^[A-ZА-ЯЁ][\p{L}'’-]{2,}$/u.test(w) ? index.get(key5(w)) : null);
-    if (!list) continue;
-    if (list.length === 1) return list[0].id;
-    // Несколько источников одного автора: сначала по году, затем по соавтору, затем по списку карточки.
-    const year = text.match(/(19|20)\d\d/);
-    if (year) {
-      const hit = list.find((s) => String(s.data.year) === year[0]);
-      if (hit) return hit.id;
-    }
-    const withCo = list.find((s) => /\sи\s/.test(s.data.cite) && new RegExp(String(s.data.cite).split(/\sи\s/)[1].split(' ')[0]).test(text));
-    if (withCo) return withCo.id;
-    const pref = list.find((s) => preferIds.includes(s.id));
-    if (pref) return pref.id;
-    const solo = list.find((s) => !/\sи\s/.test(s.data.cite));
-    return (solo || list[0]).id;
+  // Источник назван своим id: «(`rumelt-2011-good-bad-strategy`, с. 146)».
+  const byId = [...text.matchAll(/`([a-z0-9-]+)`/g)].map((m) => index.get('#' + m[1])).filter(Boolean).pop();
+  if (byId) return byId[0].id;
+  // «Каган у Уодтке, с. 124»: страница — из книги Уодтке.
+  const via = text.match(/(?:^|\s)у\s+([А-ЯЁ][\p{L}'’-]+)(?:\s+\d{4})?,\s*$/u);
+  const viaList = via && sourcesByWord(index, via[1]);
+  if (viaList) return pickSource(viaList, text.slice(via.index), preferIds);
+  for (const m of text.matchAll(WORD)) {
+    const list = sourcesByWord(index, m[1], text.slice(0, m.index));
+    if (list) return pickSource(list, text, preferIds);
   }
   return null;
+}
+
+// Фамилия вплотную к странице, которой нет ни у одного источника: «(Иванов, с. 12)».
+// Книга неизвестна, и ссылка на соседнюю по тексту открыла бы чужую страницу (аудит 0.6, № 8).
+// Названия компаний (латиница, «США») сюда не входят: это примеры из той же книги.
+const unknownAuthor = (text) => (text.match(/(?:^|[^\p{L}])([А-ЯЁ][а-яё'’-]{2,})(?:\s+(?:19|20)\d\d)?,\s*$/u) || [])[1] || null;
+
+// Предложение, в котором стоит ссылка, до неё.
+const sentenceOf = (before) => before.split(/\n|[.!?]\**\s+(?=[*«(]*[A-ZА-ЯЁ])/).pop();
+
+// Автор, названный в том же предложении ближе всего к ссылке: «Моллик сам оговаривает, что картина не ясна (с. 148)».
+function lastAuthor(index, before, preferIds) {
+  const s = sentenceOf(before).replace(/\[[^\]]*\]\([^)]*\)/g, '').replace(/`[^`]*`/g, '');
+  const hit = [...s.matchAll(WORD)].map((w) => sourcesByWord(index, w[1], s.slice(0, w.index))).filter(Boolean).pop();
+  return hit ? pickSource(hit, s, preferIds) : null;
+}
+
+// Другой автор, о котором предложение: «Седдон считает… (с. 5)», «У Седдона… (с. 5)». Метка «**Седдон.**» перед предложением не в счёт.
+function sentenceAuthor(index, before, preferIds, selfId) {
+  const start = sentenceOf(before);
+  const m = start.match(/^[\s*-]*(?:У\s+)?([А-ЯЁ][\p{L}'’-]+)/u);
+  const list = m && sourcesByWord(index, m[1]);
+  if (!list) return null;
+  // «Леденёва объясняет это приватизацией, Кордонский — аномией (с. 37)» в карточке Кордонского: страница его.
+  const self = [...start.matchAll(WORD)].some((w) => sourcesByWord(index, w[1], start.slice(0, w.index))?.some((s) => s.id === selfId));
+  return self ? null : pickSource(list, start, preferIds);
 }
 
 // Превращает «(Румельт, с. 9, 15–17)», «с. 12» и «гл. 6» в ссылки cite:<id>:<page> и cite:<id>:ch<N>.
@@ -164,10 +224,17 @@ export function linkifyCitations(body, card, index) {
     const window = body.slice(Math.max(0, m.index - 90), m.index);
     const cut = Math.max(window.lastIndexOf('('), window.lastIndexOf(';'), window.lastIndexOf('|'), window.lastIndexOf('\n'));
     const seg = window.slice(cut + 1);
-    const insideLink = /\]\([^)]*$/.test(window) || /`[^`]*$/.test(window);
+    // Внутри кода — если от начала строки обратных кавычек нечётное число: «`card-id`, с. 5» — уже снаружи.
+    const line = body.slice(body.lastIndexOf('\n', m.index - 1) + 1, m.index);
+    const insideLink = /\]\([^)]*$/.test(window) || (line.split('`').length - 1) % 2 === 1;
     let id = insideLink ? null : resolveAuthor(index, seg.replace(/\[[^\]]*\]\([^)]*\)/g, ''), preferIds);
     if (id) paraAuthor = id;
-    else if (!insideLink) id = paraAuthor || fallback;
+    else if (!insideLink) {
+      // В карточке источника страница без имени — её собственная, даже если выше назван другой автор.
+      // Исключение — предложение о нём: «У Бриньолфссона навык рос (с. 29)».
+      if (card.kind === 'source') id = sentenceAuthor(index, body.slice(Math.max(0, m.index - 600), m.index), preferIds, card.id) || card.id;
+      else id = unknownAuthor(seg) ? null : lastAuthor(index, body.slice(Math.max(0, m.index - 600), m.index), preferIds) || paraAuthor || fallback;
+    }
     out += before + m[1];
     const isChapter = /^[Гг]л/.test(m[1]);
     if (!id) out += m[2];

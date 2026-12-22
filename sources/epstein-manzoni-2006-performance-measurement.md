@@ -2,6 +2,7 @@
 id: epstein-manzoni-2006-performance-measurement
 title: "Performance Measurement and Management Control: Improving Organizations and Society"
 cite: Эпштейн, Манцони 2006
+cite_also: [Пибер, Пич, Колмейер, Джосман, Лори, Bol, Slapničar, Claes, Youssef, Westlund, Pietsch, Speckbacher, Lawrie]
 authors: [Marc J. Epstein (ред.), Jean-François Manzoni (ред.)]
 year: 2006
 type: book        # book, paper, article, course, talk

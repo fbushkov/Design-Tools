@@ -2,6 +2,7 @@
 id: poister-2014-managing-measuring-performance
 title: Managing and Measuring Performance in Public and Nonprofit Organizations
 cite: Поистер 2014
+cite_also: [Пойстер]
 authors: [Theodore Poister, Maria Aristigueta, Jeremy Hall]
 year: 2014
 type: book        # book, paper, article, course, talk

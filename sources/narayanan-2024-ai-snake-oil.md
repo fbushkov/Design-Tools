@@ -2,6 +2,7 @@
 id: narayanan-2024-ai-snake-oil
 title: "AI Snake Oil: What Artificial Intelligence Can Do, What It Can't, and How to Tell the Difference"
 cite: Нараянан 2024
+cite_also: [Капур]
 authors: [Arvind Narayanan, Sayash Kapoor]
 year: 2024
 type: book

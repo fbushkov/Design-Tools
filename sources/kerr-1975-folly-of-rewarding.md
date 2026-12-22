@@ -4,6 +4,7 @@ title: "On the Folly of Rewarding A, While Hoping for B"
 cite: Керр 1975
 authors: [Steven Kerr]
 year: 1975
+first_page: 769
 type: paper        # book, paper, article, course, talk
 language: en
 link:

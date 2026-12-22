@@ -2,6 +2,7 @@
 id: lee-2004-trust-in-automation
 title: "Trust in Automation: Designing for Appropriate Reliance"
 cite: Ли 2004
+cite_also: [Си]
 authors: [John D. Lee, Katrina A. See]
 year: 2004
 type: paper       # Human Factors 46(1), с. 50–80; страницы ниже — по PDF, журнальная страница = PDF + 49

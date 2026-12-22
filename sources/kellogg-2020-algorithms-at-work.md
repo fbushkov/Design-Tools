@@ -4,6 +4,7 @@ title: "Algorithms at Work: The New Contested Terrain of Control"
 cite: Келлогг 2020
 authors: [Katherine C. Kellogg, Melissa A. Valentine, Angèle Christin]
 year: 2020
+first_page: 366
 type: paper       # Academy of Management Annals 14(1): 366–410, doi 10.5465/annals.2018.0174
 language: en
 link: https://doi.org/10.5465/annals.2018.0174

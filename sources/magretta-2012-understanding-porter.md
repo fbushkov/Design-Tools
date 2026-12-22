@@ -2,6 +2,7 @@
 id: magretta-2012-understanding-porter
 title: "Understanding Michael Porter: The Essential Guide to Competition and Strategy"
 cite: Маргретта 2012
+cite_also: [Магретта]
 authors: [Joan Magretta]
 year: 2012
 type: book

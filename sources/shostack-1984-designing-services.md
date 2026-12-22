@@ -4,6 +4,7 @@ title: "Designing Services That Deliver"
 cite: Шостак 1984
 authors: [G. Lynn Shostack]
 year: 1984
+first_page: 132
 type: article
 language: en
 link:

@@ -4,6 +4,7 @@ title: Measuring and managing organizational performance based on organizational
 cite: Абд-Эльрахман 2025
 authors: [Abd-Elrahman Hassanein Abd-Elrahman, Mahmoud Abdelrahman Kamel, Sameh Mohamed Said]
 year: 2025
+first_page: 121
 type: paper        # book, paper, article, course, talk
 language: en
 link: https://doi.org/10.1108/MRR-11-2023-0875
