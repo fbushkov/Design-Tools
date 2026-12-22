@@ -102,7 +102,7 @@ for (const [what, got, want] of [
 console.log(`ссылок в карточках: ${links}`);
 
 // ---------- Страницы за пределами книги (нужна библиотека: DT_LIB_DIR) ----------
-// Не ошибка программы, а подсказка куратору: рядом со страницей не назван автор, и ссылка ушла к соседнему.
+// Ошибка в карточке: рядом со страницей не назван автор, и ссылка ушла к соседнему, или страница неверна.
 if (process.env.DT_LIB_DIR) {
   const { bookPage } = createRequire(import.meta.url)('../electron/data.cjs');
   const first = new Map(base.sources.map((s) => [s.id, s.data.first_page]));
@@ -113,6 +113,7 @@ if (process.env.DT_LIB_DIR) {
       const p = bookPage(process.env.DT_LIB_DIR, m[1], Number(m[2]), 0, first.get(m[1]));
       if (!p.ok || p.mode !== 'pages' || p.page === p.requested) continue;
       out++;
+      bad++;
       console.log(`  нет страницы: ${card.kind} ${card.id} → ${m[1]}, с. ${m[2]}`);
     }
   }
