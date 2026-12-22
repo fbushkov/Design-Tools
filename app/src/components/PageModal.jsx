@@ -9,7 +9,7 @@ import { Hotkey } from './ui.jsx';
 // Страница полного текста книги из приватной библиотеки и раздел её карты.
 // Книги без номеров страниц открываются по главам.
 export default function PageModal() {
-  const { page, setPage, byId, goToCard } = useApp();
+  const { base, page, setPage, byId, goToCard } = useApp();
   const [data, setData] = useState(null);
   const [jump, setJump] = useState('');
   const [tab, setTab] = useState('text');
@@ -46,7 +46,10 @@ export default function PageModal() {
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  const src = page ? byId.get(page.id) : null;
+  // Другое издание книги (editions источника) своей карточки не имеет: показывается карточка основного.
+  const own = page ? byId.get(page.id) : null;
+  const src = own || (page && base.sources.find((s) => Object.values(s.data.editions || {}).includes(page.id))) || null;
+  const edition = !own && src ? Object.keys(src.data.editions).find((y) => src.data.editions[y] === page.id) : '';
   const where = !data?.ok
     ? ''
     : chapters
@@ -59,7 +62,7 @@ export default function PageModal() {
         <ModalHeader className="flex flex-col gap-0.5 pb-2">
           <div className="flex items-center gap-2 text-sm min-w-0 pr-6">
             <BookOpen size={16} className="text-secondary shrink-0" />
-            <span className="font-semibold whitespace-nowrap">{src?.data.cite || page?.id}</span>
+            <span className="font-semibold whitespace-nowrap">{src ? `${src.data.cite}${edition ? `, изд. ${edition}` : ''}` : page?.id}</span>
             <span className="text-default-400 font-normal truncate">{src?.data.title}</span>
           </div>
           <div className="text-xs font-normal text-default-500" data-testid="book-where">

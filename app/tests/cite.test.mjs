@@ -71,7 +71,8 @@ for (const card of [...base.approaches, ...base.problems, ...base.sources]) {
       continue;
     }
     const other = [...seg.matchAll(/[А-ЯЁ][а-яё'’-]+/gu)].flatMap((x) => byName(x[0]));
-    const ok = id && (want.includes(id) || other.includes(id)) && (!year || !want.some((w) => w.includes(`-${year}-`)) || id.includes(`-${year}-`));
+    const editions = base.sources.filter((s) => want.includes(s.id)).flatMap((s) => Object.values(s.data.editions || {}));
+    const ok = id && (want.includes(id) || editions.includes(id) || other.includes(id)) && (!year || !want.some((w) => w.includes(`-${year}-`)) || id.includes(`-${year}-`));
     if (!ok) {
       bad++;
       console.log(`НЕ ТА КНИГА: ${card.kind} ${card.id}: «${m[0].replace(/\]\(cite.*/, ']').slice(0, 60)}» → ${id || 'без ссылки'}`);
@@ -92,6 +93,8 @@ for (const [what, got, want] of [
   ['автор в пересказе другого', one('(Каган у Уодтке, с. 124)', 'approach', 'x'), S['Уодтке 2016']],
   ['карточка источника: своя страница после чужого имени', one('Близко к Седдону (Седдон, с. 9). Рычаг ищут через архетип (с. 353)', 'source', S['Сенге 1990']), S['Сенге 1990']],
   ['карточка источника: предложение о другом авторе', one('У Бриньолфссона навык рос (с. 29)', 'source', S['Сенге 1990']), S['Бриньолфссон 2025']],
+  ['другое издание — свой текст', one('(Кауфман, изд. 2020, с. 371)', 'approach', 'x'), 'kaufman-2020-personal-mba'],
+  ['основное издание рядом с другим', one('(Кауфман, изд. 2020, с. 371). Ещё (Кауфман, с. 30)', 'approach', 'x'), S['Кауфман 2010']],
   ['после кода в кавычках', one('(`card-id`, Деминг, с. 9)', 'approach', 'x'), S['Деминг 1982']],
 ]) {
   if (got !== want) {

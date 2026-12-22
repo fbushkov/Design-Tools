@@ -235,6 +235,9 @@ export function linkifyCitations(body, card, index) {
       if (card.kind === 'source') id = sentenceAuthor(index, body.slice(Math.max(0, m.index - 600), m.index), preferIds, card.id) || card.id;
       else id = unknownAuthor(seg) ? null : lastAuthor(index, body.slice(Math.max(0, m.index - 600), m.index), preferIds) || paraAuthor || fallback;
     }
+    // «Кауфман, изд. 2020, с. 371»: у другого издания свои страницы и свой текст в библиотеке (поле editions источника).
+    const edition = id && seg.match(/изд\.\s*(\d{4})/);
+    if (edition) id = index.get('#' + id)?.[0]?.data.editions?.[edition[1]] || id;
     out += before + m[1];
     const isChapter = /^[Гг]л/.test(m[1]);
     if (!id) out += m[2];

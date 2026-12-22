@@ -2,6 +2,7 @@
 id: kaufman-2010-personal-mba
 title: The Personal MBA. Master the Art of Business
 cite: Кауфман 2010
+editions: { 2020: kaufman-2020-personal-mba }
 authors: [Josh Kaufman]
 year: 2010
 type: book
