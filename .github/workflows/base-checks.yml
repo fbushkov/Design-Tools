@@ -1,0 +1,44 @@
+# Проверки карточек при каждой отправке в любую ветку: словарь и связи, сравнения авторов,
+# имена у страниц, подбор проблем. Полных текстов книг здесь нет (они в приватной библиотеке),
+# поэтому выход страницы за пределы книги и смысл ссылок проверяются до отправки.
+name: Проверки базы
+
+on:
+  push:
+    paths:
+      - 'approaches/**'
+      - 'problems/**'
+      - 'sources/**'
+      - 'cases/**'
+      - 'taxonomy.md'
+      - 'tools/**'
+      - '.github/workflows/base-checks.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cards:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install pyyaml
+      - name: Словарь, связи, сравнения
+        run: python3 tools/check.py
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: app
+      - name: Имена и страницы в ссылках
+        run: npm run test:cite
+        working-directory: app
+      - name: Подбор проблем
+        run: npm run test:match
+        working-directory: app

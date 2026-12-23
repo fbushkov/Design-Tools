@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""Проверка целостности базы: поля карточек по словарю, существование ссылок и связи в обе стороны.
+"""Проверка базы: поля карточек по словарю, ссылки, связи в обе стороны, сравнения авторов и страницы без автора.
 
-  python3 tools/check.py
+  python3 tools/check.py          ошибки и итог
+  python3 tools/check.py --todo   ещё и список карточек, которые предстоит пройти
+
+Смысл ссылок скрипт не проверяет: это делает агент verifier, дату его проверки хранит поле verified.
 """
-import re, sys
+import datetime, re, sys
 from pathlib import Path
 
 import yaml
@@ -45,6 +48,34 @@ def load():
                 errors.append(f"{kind}/{f.name}: id «{meta.get('id')}» не совпадает с именем файла")
             cards[(kind, f.stem)] = meta
     return cards, errors
+
+
+# Сравнение авторов: место ему в разборе, а не в карточке (решение автора, 22.12.2026).
+# Имя после «против» отличает «HDL против Хилла» от «могут использовать против человека».
+COMPARE = re.compile(
+    r"[Пп]ротив\s+(?:[А-ЯЁ][а-яё]|[A-Z])"
+    r"|\b[Сс]пор(?:ит|ят)?\s+(?:со?\s+[А-ЯЁA-Z]|внутри базы|между\s+[А-ЯЁA-Z])"
+    r"|\b[Рр]асхо(?:ждени[ея]|дится|дятся)\s+(?:внутри базы|между\s+[А-ЯЁA-Z]|со?\s+[А-ЯЁA-Z])"
+    r"|\b[Вв]озражает\s+[А-ЯЁA-Z]")
+# В этих разделах имена и споры уместны: список источников и слова самого автора базы.
+FREE_SECTIONS = ("Смежные и спорные", "Моя позиция", "Как я его адаптирую")
+UNNAMED = re.compile(r"\(с\. ?\d[^)]*\)")
+
+
+def body_issues(kind, cid, meta):
+    """Сравнения авторов и страницы без имени автора: (сравнения, страницы, есть ли раздел «Смежные»)."""
+    text = (ROOT / kind / f"{cid}.md").read_text().split("\n---\n", 1)[1]
+    compare, unnamed = [], []
+    many = kind == "problems" or len(as_list(meta.get("sources"))) > 1
+    for section in re.split(r"\n(?=## )", text):
+        head = section.lstrip("# \n").split("\n")[0]
+        if head.startswith(FREE_SECTIONS):
+            continue
+        for line in section.split("\n"):
+            compare += [line[max(0, m.start() - 40):m.end() + 40].strip() for m in COMPARE.finditer(line)]
+            if many:
+                unnamed += UNNAMED.findall(line)
+    return compare, unnamed, "\n## Смежные и спорные источники" in text
 
 
 def as_list(v):
@@ -109,8 +140,36 @@ def main():
             errors.append(f"sources/{cid}: cite «{c}» уже занят sources/{cites[c]}")
         else:
             cites[c] = cid
+    # Пройденная карточка (есть раздел «Смежные») держит правило о сравнениях, сверенная (verified) — ещё и имена у страниц.
+    # Остальные только считаются, пока до них не дошла очередь.
+    total, verified, todo = 0, 0, []
+    for (kind, cid), meta in cards.items():
+        if kind == "cases":
+            continue
+        where, date = f"{kind}/{cid}", meta.get("verified")
+        total += 1
+        if date:
+            verified += 1
+            if not isinstance(date, datetime.date) or date > datetime.date.today() + datetime.timedelta(days=1):
+                errors.append(f"{where}: verified «{date}», нужна прошедшая дата ГГГГ-ММ-ДД")
+        if kind == "sources":
+            continue
+        compare, unnamed, done = body_issues(kind, cid, meta)
+        if done or date:
+            errors += [f"{where}: сравнение авторов вне раздела «Смежные»: «{c}»" for c in compare]
+        if date:
+            errors += [f"{where}: страница без автора: {u}" for u in unnamed]
+            if not done:
+                errors.append(f"{where}: verified есть, а раздела «Смежные и спорные источники» нет")
+        elif compare or unnamed or not done:
+            todo.append((not done, len(compare), len(unnamed), where))
+    if "--todo" in sys.argv[1:]:
+        for no_section, c, u, where in sorted(todo, reverse=True):
+            print(f"{where}: {'не пройдена, ' if no_section else ''}сравнений {c}, страниц без автора {u}")
     for e in errors:
         print(e)
+    print(f"сверено с книгами: {verified} из {total}; "
+          f"не пройдено карточек: {sum(t[0] for t in todo)}, страниц без автора: {sum(t[2] for t in todo)}")
     print(f"карточек: {len(cards)}, ошибок: {len(errors)}")
     sys.exit(1 if errors else 0)
 
