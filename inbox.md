@@ -4,7 +4,14 @@
 
 ## В библиотеке, ждут конспекта
 
-Сейчас таких нет: партия «Команда и ИИ», принятая 2026-12-16, законспектирована целиком.
+Приняты 2026-12-23, в порядке чтения:
+
+- `wheeler-1992-statistical-process-control` — Уилер, Чамберс. Статистическое управление процессами. Скан: формулы, графики и большие таблицы смотреть картинкой в PDF, а не в тексте
+- `hubbard-2014-how-to-measure-anything` — Хаббард. How to Measure Anything (3-е изд.). Часть таблиц и формул осталась картинками
+- `pearl-2018-book-of-why` — Перл, Маккензи. Думай «почему?». Страниц нет, ссылки на главы
+- `goldratt-1990-theory-of-constraints` — Голдратт. What Is This Thing Called Theory of Constraints
+- `fitzpatrick-2013-mom-test` — Фицпатрик. The Mom Test
+- `risdon-2018-orchestrating-experiences` — Рисдон, Куаттлбаум. Orchestrating Experiences
 
 ## Нужны по плану, в библиотеке нет
 
