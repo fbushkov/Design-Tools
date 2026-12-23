@@ -60,7 +60,7 @@ status: draft
 - Мюллер 2018, Остин 1996 — о вреде привязки награды к показателю; страницы в [diagnostic-vs-reward-metrics](diagnostic-vs-reward-metrics.md).
 - Ордоньес 2009, с. 4 — постановку целей «over-prescribed»; узость исследовательских парадигм — с. 19; в сложных задачах — цели обучения, с. 14–15.
 - Керр 1975 — награда за одно при надежде на другое; страницы в [metrics-as-target](../problems/metrics-as-target.md).
-- Седдон 2003, с. 91–102 — о произвольных числовых целях; см. [targets-to-process-data](targets-to-process-data.md).
+- Седдон 2003, с. 95–97, 99 — о произвольных числовых целях; см. [targets-to-process-data](targets-to-process-data.md).
 - Деминг 1982 — причина результата в системе, а не в человеке; страницы в [system-before-person](system-before-person.md); о противовесах целям см. [balancing-counter-metrics](balancing-counter-metrics.md).
 - Доэрр 2018, с. 81 — врезка Майка Ли (MyFitnessPal): у каждой OKR один владелец, «co-ownership weakens accountability»; сам Доэрр пишет о коллективной ответственности команды при ключевых результатах, закреплённых за людьми (с. 162, 210).
 
