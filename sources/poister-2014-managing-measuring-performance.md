@@ -77,7 +77,7 @@ tags: [kpi, logic-model, outcomes, smart-goals, balanced-scorecard, benchmarking
 ## Цитаты
 
 - «Over time, the result is goal displacement, which means that the organization begins to perform to the measure rather than to the mission.» — «Со временем это приводит к смещению целей: организация начинает работать на показатель, а не на миссию» (гл. 1, с. 26).
-- «Utilization is the primary test of the worth of any performance management system.» — «Главная проверка ценности любой системы управления по показателям — используют ли её» (гл. 2, с. 49).
+- «Utilization is the primary test of the worth of any performance management system.» — «Главная проверка ценности любой системы управления по показателям — используют ли её» (гл. 2, с. 48).
 - «Goal displacement most often arises from unbalanced performance measures, and it can usually be avoided by defining sets of indicators with balanced incentives that channel performance toward desired outcomes.» — «Подмена цели чаще всего возникает из-за несбалансированных показателей, и её обычно можно избежать набором индикаторов со сбалансированными стимулами, направляющими работу к нужным результатам» (гл. 5).
 - «If people perform to the extreme on this particular measure, what adverse impacts, if any, are likely to arise?» — «Если люди выполнят именно этот показатель до предела, какие побочные эффекты, если они есть, вероятнее всего возникнут?» (гл. 15, с. 436).
 - «Above all, recognize and use the measures as indicators only.» — «Прежде всего признавайте показатели только индикаторами и так их и используйте» (гл. 15, с. 438).
