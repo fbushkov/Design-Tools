@@ -27,6 +27,9 @@ jobs:
           cache: npm
           cache-dependency-path: app/package-lock.json
       - run: npm ci
+      # С версии 42 Electron не скачивает программу при npm ci, а только при первом запуске.
+      - name: Electron для тестов интерфейса
+        run: npx --no install-electron
       - name: Линтер
         run: npm run lint
       - name: Модульные тесты
