@@ -50,21 +50,25 @@ export function planFromBase(approach, selected, questions, checked, unanswered)
   return { approach: approach.id, source: 'base', summary: '', steps };
 }
 
+// Пункт без src (разборы до 0.4) — тот же вопрос, даже если в карточке с тех пор поправили адресата, автора или страницу:
+// сравнивается сам вопрос, без хвоста « — _кому_ (источник)», который дописывает qText.
+const asks = (text, q) => text.startsWith(q) && /^( — _| \(|$)/.test(text.slice(q.length));
+
 // Чем регламент отстал от разбора: add — отмеченные вопросы и уточнения, которых в нём нет;
 // drop — невыполненные пункты, чьи вопросы сняты или на которые уже есть ответ.
 export function planDiff(plan, questions, checked, unanswered) {
   if (!plan || plan.source === 'ai') return { add: [], drop: [] };
   const items = plan.steps.flatMap((st) => st.items);
   const have = new Set(items.map((i) => i.src).filter(Boolean));
-  const texts = new Set(items.map((i) => i.text));
+  const texts = items.map((i) => i.text);
   const skipped = new Set(plan.skipped || []);
   const expected = [
     ...unanswered.map((x) => ({ src: `intake:${x.n}`, text: x.q, group: 'intake' })),
-    ...(checked.length ? questions.filter((q) => checked.includes(q.key)).map((q) => ({ src: `q:${q.key}`, text: qText(q), group: whoGroup(q.who), card: q.problem.id })) : []),
+    ...(checked.length ? questions.filter((q) => checked.includes(q.key)).map((q) => ({ src: `q:${q.key}`, text: qText(q), q: q.q, group: whoGroup(q.who), card: q.problem.id })) : []),
   ];
   const want = new Set(expected.map((e) => e.src));
   return {
-    add: expected.filter((e) => !have.has(e.src) && !texts.has(e.text) && !skipped.has(e.src)),
+    add: expected.filter((e) => !have.has(e.src) && !skipped.has(e.src) && !texts.some((x) => asks(x, e.q || e.text))),
     drop: items.filter((i) => i.src && !i.done && !want.has(i.src) && !skipped.has(i.src) && (i.src.startsWith('intake:') || checked.length > 0)),
   };
 }

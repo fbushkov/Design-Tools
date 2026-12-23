@@ -72,6 +72,20 @@ test('planDiff + applyPlanDiff: новый вопрос встаёт в свой
   assert.deepEqual(planDiff(plan, s.questions, checked, unanswered).add, []);
 });
 
+test('planDiff: в старом регламенте без src вопрос узнаётся, хотя в карточке поправили адресата или страницу', () => {
+  const s = setup();
+  const plan = build(s);
+  // Как в разборах до 0.4: у пунктов нет src, а в тексте прежняя ссылка из карточки.
+  for (const st of plan.steps)
+    st.items = st.items.map((i) => {
+      const q = s.questions.find((x) => i.src === `q:${x.key}`);
+      return { id: i.id, done: i.done, text: q ? `${q.q} — _Прежнему адресату_ (Прежний автор, с. 1 (вопрос выведен конспектором))` : i.text };
+    });
+  assert.deepEqual(planDiff(plan, s.questions, s.checked, s.unanswered).add, []);
+  // Действительно новый вопрос по-прежнему предлагается.
+  assert.deepEqual(planDiff(plan, s.questions, [...s.checked, 'silo-service#3'], s.unanswered).add.map((x) => x.src), ['q:silo-service#3']);
+});
+
 test('applyPlanDiff: уточнения без шага создают его первым', () => {
   const s = setup([], { 1: 'a', 2: 'b', 3: 'c', 4: 'd' });
   const plan = build(s);
