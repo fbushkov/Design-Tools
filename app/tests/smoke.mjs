@@ -1,17 +1,12 @@
 // Дымовой тест: запускает Electron, проходит по экранам, открывает страницу книги, делает снимки.
 import { _electron as electron } from 'playwright-core';
-import { mkdirSync } from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
+import { makeWorld } from './fixtures/world.mjs';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const shots = path.join(root, 'tests', 'screens');
-mkdirSync(shots, { recursive: true });
+const world = makeWorld();
+const { root, shots } = world;
 
-// Своя папка данных программы на каждый запуск: черновики и настройки прошлых тестов не попадают в этот.
-const { mkdtempSync: mkUserData } = await import('fs');
-const userData = process.env.DT_USER_DATA || mkUserData((await import('path')).join((await import('os')).tmpdir(), 'dt-test-user-'));
-const app = await electron.launch({ args: [root, '--no-sandbox'], env: { ...process.env, ELECTRON_DISABLE_SECURITY_WARNINGS: '1', DT_USER_DATA: userData } });
+const app = await electron.launch({ args: [root, '--no-sandbox'], env: { ...world.env, ELECTRON_DISABLE_SECURITY_WARNINGS: '1' } });
 const win = await app.firstWindow();
 const errors = [];
 win.on('pageerror', (e) => errors.push(String(e)));
@@ -52,6 +47,7 @@ if (await cite.count()) {
   await cite.click();
   await win.waitForTimeout(1200);
   await snap('05-page');
+  if (!(await win.locator('.reader').count())) errors.push('страница книги по ссылке не открылась');
   await win.keyboard.press('Escape');
   await win.waitForTimeout(400);
 } else errors.push('нет ссылок на страницы в регламенте');
@@ -86,6 +82,8 @@ const counts = await win.evaluate(async () => {
   return { ok: b.ok, p: b.problems?.length, a: b.approaches?.length, s: b.sources?.length, lib: b.library?.ok };
 });
 console.log('База:', JSON.stringify(counts));
+if (!counts.ok || !counts.lib || !counts.p || !counts.a || !counts.s) errors.push('база или библиотека не прочитаны');
 console.log(errors.length ? 'ОШИБКИ:\n' + errors.join('\n') : 'Ошибок в консоли нет');
 await app.close();
+world.clean();
 process.exit(errors.length ? 1 : 0);

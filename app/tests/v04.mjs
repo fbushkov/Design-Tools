@@ -1,23 +1,15 @@
 // Проверки версии 0.4 (пункты 7–15 аудита): итог и шапка файла, корзина, дополнение регламента,
 // сворачивание и критерии, узкое окно, книги по главам, отмена ИИ, кнопка «Обновить базу».
-// Запуск: DT_BASE_DIR=<копия базы> DT_LIB_DIR=<копия библиотеки> xvfb-run -a node tests/v04.mjs
-// Обе папки должны быть копиями: тест скачивает, сохраняет и удаляет.
+// Запуск из папки app после vite build: xvfb-run -a node tests/v04.mjs
 import http from 'http';
 import { _electron as electron } from 'playwright-core';
 import { createRequire } from 'module';
-import { readFileSync, existsSync, readdirSync, mkdtempSync, mkdirSync } from 'fs';
-import os from 'os';
+import { readFileSync, existsSync, readdirSync } from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
+import { makeWorld } from './fixtures/world.mjs';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const lib = process.env.DT_LIB_DIR;
-if (!lib || !process.env.DT_BASE_DIR) {
-  console.log('Нужны DT_BASE_DIR и DT_LIB_DIR — копии базы и библиотеки.');
-  process.exit(2);
-}
-const shots = path.join(root, 'tests', 'screens');
-mkdirSync(shots, { recursive: true });
+const world = makeWorld({ git: true });
+const { root, lib, shots, userData: ud } = world;
 let failed = 0;
 const check = (name, cond, extra = '') => {
   console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}${cond ? '' : ' — ' + extra}`);
@@ -49,10 +41,11 @@ check('имя книги с путём наружу отклоняется', dat
 
 // --- Сервер-заглушка ИИ, который не отвечает ---
 const hung = [];
-const server = http.createServer((req, res) => hung.push(res)).listen(18766);
+const server = http.createServer((req, res) => hung.push(res)).listen(0);
+await new Promise((r) => (server.listening ? r() : server.once('listening', r)));
+const port = server.address().port;
 
-const ud = mkdtempSync(path.join(os.tmpdir(), 'dt-v04-'));
-const app = await electron.launch({ args: [root, '--no-sandbox', `--user-data-dir=${ud}`], env: { ...process.env, DT_NO_TRASH: '1', DT_AI_TIMEOUT_MS: '2500' } });
+const app = await electron.launch({ args: [root, '--no-sandbox'], env: { ...world.env, DT_AI_TIMEOUT_MS: '2500' } });
 const win = await app.firstWindow();
 const errors = [];
 win.on('pageerror', (e) => errors.push(String(e)));
@@ -145,12 +138,12 @@ check('выполненное скрывается', /Скрыто выполн�
 await win.getByRole('switch', { name: /Скрывать выполненное/ }).click({ force: true });
 
 // 14. Запрос к ИИ: отмена и остановка по времени.
-const ai = await win.evaluate(async () => {
-  const c = await window.dt.ai.save({ kind: 'openai', name: 'Молчащая модель', baseURL: 'http://localhost:18766/v1', model: 'mute' }, '');
+const ai = await win.evaluate(async (port) => {
+  const c = await window.dt.ai.save({ kind: 'openai', name: 'Молчащая модель', baseURL: `http://localhost:${port}/v1`, model: 'mute' }, '');
   const p = c.providers.find((x) => x.name === 'Молчащая модель');
   await window.dt.ai.setActive(p.id);
   return p.id;
-});
+}, port);
 await nav(/Мои разборы/);
 await wait(300);
 await nav(/Новый разбор/);
@@ -266,4 +259,5 @@ console.log(failed ? `Провалено: ${failed}` : 'Все проверки 
 await app.close();
 hung.forEach((r) => r.destroy());
 server.close();
+world.clean();
 process.exit(failed || errors.length ? 1 : 0);

@@ -1,12 +1,14 @@
 // Три тестовых разбора через интерфейс: заполнить, выбрать проблемы и путь, поправить регламент, сохранить как тестовые.
+// Запуск из папки app после vite build: xvfb-run -a node tests/scenarios.mjs
+// KEEP=1 — записать получившиеся разборы в tests/fixtures/scenarios: на них стоят safety, ai-mock и smoke.
 import { _electron as electron } from 'playwright-core';
-import { mkdirSync } from 'fs';
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
+import { here as fixtures } from './fixtures/base.mjs';
+import { makeWorld } from './fixtures/world.mjs';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const shots = path.join(root, 'tests', 'screens');
-mkdirSync(shots, { recursive: true });
+const world = makeWorld({ analyses: false });
+const { root, shots } = world;
 
 const SCENARIOS = [
   {
@@ -49,10 +51,7 @@ const SCENARIOS = [
   },
 ];
 
-// Своя папка данных программы на каждый запуск: черновики и настройки прошлых тестов не попадают в этот.
-const { mkdtempSync: mkUserData } = await import('fs');
-const userData = process.env.DT_USER_DATA || mkUserData((await import('path')).join((await import('os')).tmpdir(), 'dt-test-user-'));
-const app = await electron.launch({ args: [root, '--no-sandbox'], env: { ...process.env, DT_USER_DATA: userData } });
+const app = await electron.launch({ args: [root, '--no-sandbox'], env: world.env });
 const win = await app.firstWindow();
 const errors = [];
 win.on('pageerror', (e) => errors.push(String(e)));
@@ -126,6 +125,26 @@ if (await win.getByRole('button', { name: 'Открыть без сохране�
 await win.waitForTimeout(900);
 const restored = await win.getByText('Тестовый разбор: проверка формата регламента').count();
 await snap('t-continue');
-console.log('Восстановлен регламент с заметкой:', restored > 0 || (await win.locator('input[value="Тестовый разбор: проверка формата регламента"]').count()) > 0);
-console.log(errors.length ? 'ОШИБКИ:\n' + errors.join('\n') : 'Ошибок нет');
+const back = restored > 0 || (await win.locator('input[value="Тестовый разбор: проверка формата регламента"]').count()) > 0;
+if (!back) errors.push('после «Продолжить» регламент с заметкой не восстановился');
+
+// Файлы: по одному на разбор, в каждом — выбранный подход, свой пункт, заметка и пометка «тестовый».
+const dir = path.join(world.lib, 'analyses');
+const saved = readdirSync(dir).filter((n) => n.endsWith('.md')).map((n) => ({ n, text: readFileSync(path.join(dir, n), 'utf8') }));
+for (const sc of SCENARIOS) {
+  const own = saved.filter((x) => x.text.includes(`# ${sc.title}`));
+  if (own.length !== 1) errors.push(`«${sc.title}»: файлов ${own.length}, ожидался один`);
+  for (const part of [sc.manual, 'Тестовый разбор: проверка формата регламента', 'real: false', sc.approach])
+    if (own[0] && !own[0].text.replace(/\u00a0/g, ' ').includes(part)) errors.push(`«${sc.title}»: в файле нет «${part}»`);
+}
+if (process.env.KEEP && !errors.length) {
+  const out = path.join(fixtures, 'scenarios');
+  rmSync(out, { recursive: true, force: true });
+  mkdirSync(out, { recursive: true });
+  saved.forEach(({ n }) => copyFileSync(path.join(dir, n), path.join(out, n)));
+  console.log('Записано в tests/fixtures/scenarios:', saved.length);
+}
+console.log(errors.length ? 'ОШИБКИ:\n' + errors.join('\n') : `Все ${SCENARIOS.length} разбора заполнены, сохранены и открываются`);
 await app.close();
+world.clean();
+process.exit(errors.length ? 1 : 0);

@@ -51,6 +51,16 @@ jobs:
         run: xvfb-run -a node tests/saving.mjs
       - name: Отметки идут за текстом вопроса
         run: xvfb-run -a node tests/marks.mjs
+      - name: Проход по всем экранам
+        run: xvfb-run -a node tests/smoke.mjs
+      - name: Три разбора от начала до конца
+        run: xvfb-run -a node tests/scenarios.mjs
+      - name: Работа не теряется при переходах
+        run: xvfb-run -a node tests/safety.mjs
+      - name: ИИ-помощник на модели-заглушке
+        run: xvfb-run -a node tests/ai-mock.mjs
+      - name: Итог, корзина, узкое окно, книги по главам
+        run: xvfb-run -a node tests/v04.mjs
       - name: Снимок при сбое фиксатора
         if: failure()
         uses: actions/upload-artifact@v4

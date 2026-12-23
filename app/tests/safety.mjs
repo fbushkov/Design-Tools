@@ -1,14 +1,12 @@
 // Проверка, что работа не теряется: сохранение, признак изменений, «Продолжить», смена подхода, отправка.
-// Запуск: DT_LIB_DIR=<копия библиотеки> xvfb-run -a node tests/safety.mjs
+// Запуск из папки app после vite build: xvfb-run -a node tests/safety.mjs
 import { _electron as electron } from 'playwright-core';
 import path from 'path';
-import { fileURLToPath } from 'url';
+import { makeWorld } from './fixtures/world.mjs';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-// Своя папка данных программы на каждый запуск: черновики и настройки прошлых тестов не попадают в этот.
-const { mkdtempSync: mkUserData } = await import('fs');
-const userData = process.env.DT_USER_DATA || mkUserData((await import('path')).join((await import('os')).tmpdir(), 'dt-test-user-'));
-const app = await electron.launch({ args: [root, '--no-sandbox'], env: { ...process.env, DT_USER_DATA: userData } });
+const world = makeWorld();
+const { root } = world;
+const app = await electron.launch({ args: [root, '--no-sandbox'], env: world.env });
 const win = await app.firstWindow();
 const errors = [];
 win.on('pageerror', (e) => errors.push(String(e)));
@@ -130,4 +128,5 @@ check('системных окон подтверждения не было', di
 console.log(errors.length ? 'ОШИБКИ:\n' + errors.join('\n') : 'Ошибок в консоли нет');
 console.log(failed ? `Провалено: ${failed}` : 'Все проверки сохранности пройдены');
 await app.close();
+world.clean();
 process.exit(failed || errors.length ? 1 : 0);
